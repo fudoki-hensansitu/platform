@@ -13,6 +13,9 @@ const cookieOptions = { path: '/', httpOnly: true, secure: true, sameSite: 'Lax'
 
 export class SessionUnavailable extends Error {}
 
+const UNREACHABLE_CODES = new Set(['ERR_JWKS_TIMEOUT', 'ERR_JOSE_GENERIC']);
+const unreachable = (e: unknown) => e instanceof TypeError || (e instanceof Error && 'code' in e && UNREACHABLE_CODES.has(String(e.code)));
+
 export function sameOrigin(c: Context): boolean {
   const origin = c.req.header('origin');
   if (origin) return origin === new URL(c.req.url).origin;
@@ -40,7 +43,10 @@ export async function currentUser(c: Context) {
   const sessionData = getCookie(c, SESSION_COOKIE);
   if (!sessionData) return null;
   const session = workos().userManagement.loadSealedSession({ sessionData, cookiePassword: env.WORKOS_COOKIE_PASSWORD });
-  const auth = await session.authenticate();
+  const auth = await session.authenticate().catch((e) => {
+    if (unreachable(e)) throw new SessionUnavailable();
+    throw e;
+  });
   if (auth.authenticated) return { user: auth.user, sessionId: auth.sessionId };
   const refreshed = await session.refresh({ cookiePassword: env.WORKOS_COOKIE_PASSWORD });
   if (!refreshed.authenticated && 'retryable' in refreshed && refreshed.retryable) throw new SessionUnavailable();

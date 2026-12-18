@@ -13,15 +13,7 @@ async function widgetToken(): Promise<string> {
   return ((await res.json()) as { token: string }).token;
 }
 
-export default function ApiKeysPage({ viewer, unavailable }: Props) {
-  if (unavailable) {
-    return (
-      <main className="mx-auto grid max-w-[720px] justify-items-start gap-4 px-4 py-8">
-        <Title size="h1">API キー</Title>
-        <p>ログインの確認ができませんでした。時間をおいて頁を読み込み直してください。</p>
-      </main>
-    );
-  }
+export default function ApiKeysPage({ viewer }: Props) {
   if (!viewer) {
     return (
       <main className="mx-auto grid max-w-[720px] justify-items-start gap-4 px-4 py-8">
