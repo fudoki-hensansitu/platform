@@ -1,0 +1,27 @@
+.radix-themes {
+  --default-font-family: var(--font-sans);
+  --color-background: var(--background);
+  --color-panel-solid: var(--background);
+  --cursor-button: pointer;
+  --gray-11: var(--muted-foreground);
+  --gray-12: var(--foreground);
+}
+
+[data-radius='medium'] {
+  --radius-factor: 2;
+}
+
+[data-accent-color='green'] {
+  --accent-9: var(--primary);
+  --accent-10: color-mix(in oklab, var(--primary) 88%, var(--foreground));
+  --accent-11: var(--primary);
+  --accent-contrast: var(--primary-foreground);
+  --focus-8: var(--ring);
+}
+
+[data-accent-color='red'] {
+  --accent-9: var(--destructive);
+  --accent-10: color-mix(in oklab, var(--destructive) 88%, var(--foreground));
+  --accent-11: var(--destructive);
+  --accent-contrast: var(--destructive-foreground);
+}
