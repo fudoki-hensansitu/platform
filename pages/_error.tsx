@@ -3,11 +3,12 @@ import type { ErrorPageProps } from '@void/react';
 import { Logo } from '@/components/logo';
 import { Title } from '@/components/ui/title';
 
+// 文ごとに行を分け、行の中は句ごとに折る（語の途中で折らない）
 const RETRY = ['しばらくしてから', '読み込み直してください。'];
-const MESSAGES: Record<number, string[]> = {
-  503: ['いま使えません。', ...RETRY],
+const MESSAGES: Record<number, string[][]> = {
+  503: [['いま使えません。'], RETRY],
 };
-const FALLBACK = ['うまく表示できませんでした。', ...RETRY];
+const FALLBACK = [['うまく表示できませんでした。'], RETRY];
 
 export default function ErrorPage({ error }: ErrorPageProps) {
   return (
@@ -18,9 +19,13 @@ export default function ErrorPage({ error }: ErrorPageProps) {
           {error.status}
         </Title>
         <p>
-          {(MESSAGES[error.status] ?? FALLBACK).map((phrase) => (
-            <span key={phrase} className="inline-block">
-              {phrase}
+          {(MESSAGES[error.status] ?? FALLBACK).map((line) => (
+            <span key={line.join('')} className="block">
+              {line.map((phrase) => (
+                <span key={phrase} className="inline-block">
+                  {phrase}
+                </span>
+              ))}
             </span>
           ))}
         </p>
