@@ -5,6 +5,7 @@ import './api-keys.css';
 import { ApiKeys, WorkOsWidgets, type WorkOsWidgetsProps } from '@workos-inc/widgets';
 import { WorkOsLocaleProvider } from '@workos-inc/widgets-i18n';
 import { useCallback, useRef, useState } from 'react';
+import { ApiKeysWording } from '@/components/api-keys-wording';
 import { AppShell } from '@/components/app-shell';
 import { SignIn } from '@/components/sign-in';
 import { Button } from '@/components/ui/button';
@@ -21,10 +22,10 @@ const ELEMENTS: WorkOsWidgetsProps['elements'] = {
 
 function KeysUnavailable() {
   return (
-    <div role="alert" className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-kincha bg-background px-5 py-4">
-      <p>API キーの欄を開けませんでした。頁を読み込み直してください。</p>
-      <Button variant="outline" size="lg" className="h-11 rounded-full border-foreground px-5" onClick={() => window.location.reload()}>
-        読み込み直す
+    <div role="alert" className="flex flex-wrap items-center gap-4 text-destructive">
+      <p>キーを読み込めませんでした。</p>
+      <Button variant="outline" size="lg" className="h-11 rounded-full border-foreground px-5 text-foreground" onClick={() => window.location.reload()}>
+        もう一度読み込む
       </Button>
     </div>
   );
@@ -62,7 +63,9 @@ function KeysWidget() {
   return (
     <WorkOsLocaleProvider locale="ja">
       <WorkOsWidgets theme={THEME} elements={ELEMENTS}>
-        <ApiKeys authToken={authToken} scope="user" />
+        <ApiKeysWording>
+          <ApiKeys authToken={authToken} scope="user" />
+        </ApiKeysWording>
       </WorkOsWidgets>
     </WorkOsLocaleProvider>
   );
@@ -73,7 +76,6 @@ export default function ApiKeysPage({ viewer }: Props) {
   return (
     <AppShell active="keys" viewer={viewer}>
       <Title size="h1">API キー</Title>
-      <p className="text-sm text-muted-foreground">発行したときに一度だけ表示します。漏れたキーはここで失効させてください（効くまで最長 5 分）。</p>
       <div className="mt-4">
         <KeysWidget />
       </div>
