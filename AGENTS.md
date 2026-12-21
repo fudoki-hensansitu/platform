@@ -11,7 +11,7 @@
 ├── pages/           # 頁（React）。ログイン前の案内、API キー（API Keys widget）、アカウント（退会）
 ├── components/      # 左の sidebar の枠（app-shell）と shadcn/ui の部品（ui/）
 ├── hooks/           # shadcn/ui の部品が使う hook
-├── routes/          # Void の route。ログイン（/login・/callback）・/logout・/account/delete・/widget-token
+├── routes/          # Void の route。ログイン（/login・/callback）・/logout・/account/delete・/widget-token と、fudoki-api が service binding で呼ぶ /internal/api-keys/verify
 ├── middleware/      # 全応答の header（CSP・iframe に埋めさせない・検索に載せない）と、ログインが要る道の検査
 ├── lib/             # WorkOS の client とセッションの cookie（__Host-）・POST の Origin の検査
 ├── env.ts           # WorkOS の値の schema（値は fnox と Void の secret）
@@ -28,6 +28,7 @@ mise install
 mise exec -- bun install
 mise exec -- bun run dev     # vite dev
 mise exec -- bun run check   # 型検査
+mise exec -- bun run test    # unit テスト（bun test）
 mise exec -- bun run deploy  # 本番へ。main に merge すると deploy workflow も同じことをする
 ```
 
@@ -39,6 +40,7 @@ mise exec -- bun run deploy  # 本番へ。main に merge すると deploy workf
 - repo は public なので、secret だけでなく WorkOS の organization ID・permission 名・client ID などの設定値も平文では tracked なファイルに入れない。実行時に env（Worker の secret・var）で受ける
 - `fnox.toml` には preview（staging）の WorkOS の値だけを入れる。本番の key・client secret は入れず、Cloudflare の Worker secret に置く。WorkOS のアカウント・環境・secret は yuito が持つ
 - deploy workflow は GitHub secret の `CLOUDFLARE_API_TOKEN`・`CLOUDFLARE_ACCOUNT_ID` で Cloudflare に出す。Worker secret は deploy で消えない
+- `PLATFORM_INTERNAL_SECRET` は fudoki-api（Worker）が `/internal/api-keys/verify` を呼ぶときに `x-internal-secret` header で送る共有の値。platform と fudoki-api の両方に同じ値を Worker secret で置く（本番は `void secret put PLATFORM_INTERNAL_SECRET`）。`/internal/` は公開の hostname からも届くので、値が無い・違う・POST 以外は 404 にする。未設定でも頁は動き、検証だけが 404 になる。fudoki-api には preview が無く、本番の platform を呼ぶので、fudoki-api からの通しの確認は本番に secret を置いた後にする
 - PR ごとに deploy-preview workflow が Worker Preview を workers.dev（`https://pr-<番号>-platform.<subdomain>.workers.dev`）に出して PR に URL を comment し、閉じたら消す。preview は Cloudflare Access（platform previews）の内側にある。preview の secret は本番と別で、Previews の base config に staging の値を置く（`bunx wrangler preview base-config secret put <名前> --worker-name platform`）
 
 ## 技術スタック
