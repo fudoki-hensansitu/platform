@@ -8,7 +8,9 @@
 
 ```
 .
-├── pages/           # 頁（React）。ログイン前の案内と、API Keys widget・ログアウト・退会
+├── pages/           # 頁（React）。ログイン前の案内、API キー（API Keys widget）、アカウント（退会）
+├── components/      # 左の sidebar の枠（app-shell）と shadcn/ui の部品（ui/）
+├── hooks/           # shadcn/ui の部品が使う hook
 ├── routes/          # Void の route。ログイン（/login・/callback）・/logout・/account/delete・/widget-token と、fudoki-api が service binding で呼ぶ /internal/api-keys/verify
 ├── middleware/      # 全応答の header（CSP・iframe に埋めさせない・検索に載せない）と、ログインが要る道の検査
 ├── lib/             # WorkOS の client とセッションの cookie（__Host-）・POST の Origin の検査
@@ -47,6 +49,7 @@ mise exec -- bun run deploy  # 本番へ。main に merge すると deploy workf
 - [Void](https://void.cloud)（Cloudflare Worker `platform`）。`void.lock.json` は Void が生成したら commit する
 - WorkOS AuthKit（`@workos-inc/node`、セッションは封じた cookie）・API Keys widget（`@workos-inc/widgets`、user scope）
 - Void の pages（`@void/react`）
+- Tailwind CSS v4 と shadcn/ui（base-nova、Base UI）。色・角丸・文字は fudoki の DESIGN.md の値を `pages/index.css` に置く。`@radix-ui/themes` は API Keys widget の peer dependency なので、widget の頁でだけ読む
 
 ## Skills
 

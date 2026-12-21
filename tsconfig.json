@@ -11,9 +11,19 @@
       "void/env",
       "vite/client"
     ],
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": [
+        "./*"
+      ],
+      "void/routes": [
+        "./.void/routes.d.ts"
+      ]
+    }
   },
   "include": [
+    "hooks",
+    "components",
     "env.ts",
     "middleware",
     "pages",

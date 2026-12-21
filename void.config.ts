@@ -1,6 +1,10 @@
 import { defineConfig } from 'void/config';
 
 export default defineConfig({
+  head: {
+    htmlAttrs: { lang: 'ja' },
+    meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1' }],
+  },
   worker: {
     compatibility_date: '2026-11-09',
   },

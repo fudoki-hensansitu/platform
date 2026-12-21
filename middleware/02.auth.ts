@@ -1,3 +1,4 @@
+import { HTTPException } from 'hono/http-exception';
 import { defineMiddleware } from 'void';
 import { env } from 'void/env';
 import { guardInternal, INTERNAL_PREFIX } from '../lib/internal';
@@ -9,9 +10,9 @@ declare module 'void' {
   }
 }
 
-const PUBLIC_PATHS = new Set(['/', '/login', '/callback', '/logout']);
+const PUBLIC_PATHS = new Set(['/', '/login', '/callback', '/logout', '/account/deleted']);
 const STATIC_PREFIXES = ['/__void/', '/assets/'];
-const DEV_MODULE_PREFIXES = ['/@', '/node_modules/', '/pages/'];
+const DEV_MODULE_PREFIXES = ['/@', '/node_modules/', '/pages/', '/components/', '/lib/', '/hooks/'];
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export default defineMiddleware(async (c, next) => {
@@ -26,7 +27,10 @@ export default defineMiddleware(async (c, next) => {
     if (e instanceof SessionUnavailable) return 'unavailable' as const;
     throw e;
   });
-  if (current === 'unavailable') return c.json({ error: '時間をおいて試してください' }, 503);
+  if (current === 'unavailable') {
+    if (c.req.header('accept')?.includes('text/html')) throw new HTTPException(503, { message: 'いま使えません' });
+    return c.json({ error: '時間をおいて試してください' }, 503);
+  }
   if (!current) return c.req.header('accept')?.includes('text/html') ? c.redirect('/') : c.json({ error: 'ログインしてください' }, 401);
   c.set('current', current);
   await next();

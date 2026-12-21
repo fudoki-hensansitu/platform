@@ -1,64 +1,84 @@
 import '@radix-ui/themes/styles.css';
 import '@workos-inc/widgets/styles.css';
 import './index.css';
-import { ApiKeys, WorkOsWidgets } from '@workos-inc/widgets';
+import './api-keys.css';
+import { ApiKeys, WorkOsWidgets, type WorkOsWidgetsProps } from '@workos-inc/widgets';
 import { WorkOsLocaleProvider } from '@workos-inc/widgets-i18n';
+import { useCallback, useRef, useState } from 'react';
+import { ApiKeysWording } from '@/components/api-keys-wording';
+import { AppShell } from '@/components/app-shell';
+import { SignIn } from '@/components/sign-in';
+import { Button } from '@/components/ui/button';
+import { Title } from '@/components/ui/title';
 import type { Props } from './index.server';
 
-async function widgetToken(): Promise<string> {
-  const res = await fetch('/widget-token', { cache: 'no-store' });
-  if (!res.ok) throw new Error('API キーの欄を開けませんでした。頁を読み込み直してください');
-  return ((await res.json()) as { token: string }).token;
+const THEME: WorkOsWidgetsProps['theme'] = { accentColor: 'green', grayColor: 'sand', radius: 'medium', panelBackground: 'solid' };
+
+const ELEMENTS: WorkOsWidgetsProps['elements'] = {
+  primaryButton: { radius: 'full' },
+  secondaryButton: { radius: 'full' },
+  destructiveButton: { radius: 'full' },
+};
+
+function KeysUnavailable() {
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-4 text-destructive">
+      <p>キーを読み込めませんでした。</p>
+      <Button variant="outline" size="lg" className="h-11 rounded-full border-foreground px-5 text-foreground" onClick={() => window.location.reload()}>
+        もう一度読み込む
+      </Button>
+    </div>
+  );
 }
 
-export default function Account({ email, unavailable }: Props) {
-  if (unavailable) {
-    return (
-      <main className="page">
-        <h1>API キー</h1>
-        <p>ログインの確認ができませんでした。時間をおいて頁を読み込み直してください。</p>
-      </main>
-    );
-  }
-  if (!email) {
-    return (
-      <main className="page">
-        <h1>API キーの発行</h1>
-        <p>風土記などの API を呼ぶためのキーを発行します。Google アカウントでログインしてください。</p>
-        <a className="button" href="/login">
-          Google でログイン
-        </a>
-      </main>
-    );
-  }
+const FIRST_LOAD_ATTEMPTS = 3;
+
+function fetchWidgetToken(): Promise<string | null> {
+  return fetch('/widget-token', { cache: 'no-store' })
+    .then((res) => (res.ok ? (res.json() as Promise<{ token?: unknown }>) : null))
+    .then((body) => (typeof body?.token === 'string' ? body.token : null))
+    .catch(() => null);
+}
+
+function KeysWidget() {
+  const [failed, setFailed] = useState(false);
+  const loaded = useRef(false);
+  const authToken = useCallback(async () => {
+    for (let attempt = 1; ; attempt++) {
+      const token = await fetchWidgetToken();
+      if (token) {
+        loaded.current = true;
+        return token;
+      }
+      if (loaded.current) throw new Error('widget token unavailable');
+      if (attempt === FIRST_LOAD_ATTEMPTS) {
+        setFailed(true);
+        throw new Error('widget token unavailable');
+      }
+      await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
+    }
+  }, []);
+
+  if (failed) return <KeysUnavailable />;
   return (
-    <main className="page">
-      <header className="bar">
-        <span>{email}</span>
-        <form method="post" action="/logout">
-          <button type="submit">ログアウト</button>
-        </form>
-      </header>
-      <h1>API キー</h1>
-      <p>キーは発行したときに一度だけ表示されます。漏れたキーはここで失効させてください（効くまで最長 5 分）。</p>
-      <WorkOsLocaleProvider locale="ja">
-        <WorkOsWidgets>
-          <ApiKeys authToken={widgetToken} scope="user" />
-        </WorkOsWidgets>
-      </WorkOsLocaleProvider>
-      <section className="danger">
-        <h2>退会</h2>
-        <p>アカウントを削除すると、発行した API キーはすべて使えなくなります。</p>
-        <form
-          method="post"
-          action="/account/delete"
-          onSubmit={(e) => {
-            if (!confirm('アカウントを削除します。発行した API キーはすべて使えなくなります。よろしいですか？')) e.preventDefault();
-          }}
-        >
-          <button type="submit">アカウントを削除する</button>
-        </form>
-      </section>
-    </main>
+    <WorkOsLocaleProvider locale="ja">
+      <WorkOsWidgets theme={THEME} elements={ELEMENTS}>
+        <ApiKeysWording>
+          <ApiKeys authToken={authToken} scope="user" />
+        </ApiKeysWording>
+      </WorkOsWidgets>
+    </WorkOsLocaleProvider>
+  );
+}
+
+export default function ApiKeysPage({ viewer }: Props) {
+  if (!viewer) return <SignIn />;
+  return (
+    <AppShell active="keys" viewer={viewer}>
+      <Title size="h1">API キー</Title>
+      <div className="mt-4">
+        <KeysWidget />
+      </div>
+    </AppShell>
   );
 }
