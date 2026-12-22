@@ -30,6 +30,7 @@
     "routes",
     "lib",
     "void.config.ts",
-    "vite.config.ts"
+    "vite.config.ts",
+    "worker.exports.ts"
   ]
 }
