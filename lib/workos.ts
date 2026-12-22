@@ -84,6 +84,6 @@ export async function ensurePersonalOrganization(user: { id: string; email: stri
 
 export async function deleteAccount(userId: string): Promise<void> {
   const organizationId = await personalOrganizationId(userId);
-  await workos().userManagement.deleteUser(userId);
   if (organizationId) await workos().organizations.deleteOrganization(organizationId);
+  await workos().userManagement.deleteUser(userId);
 }
