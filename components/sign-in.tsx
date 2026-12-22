@@ -1,8 +1,7 @@
 import { Logo } from '@/components/logo';
 import { buttonVariants } from '@/components/ui/button';
+import { DOCS } from '@/lib/links';
 import { cn } from '@/lib/utils';
-
-const DOCS = 'https://docs.fudoki.dev';
 
 const GoogleIcon = () => (
   <svg className="size-4.5" viewBox="0 0 48 48" aria-hidden="true">

@@ -1,9 +1,10 @@
-import { ChartBarIcon, KeyIcon, SignOutIcon, UserCircleIcon, type Icon } from '@phosphor-icons/react';
+import { ArrowSquareOutIcon, BookOpenIcon, ChartBarIcon, KeyIcon, SignOutIcon, UserCircleIcon, type Icon } from '@phosphor-icons/react';
 import { Link } from '@void/react';
 import type { ReactNode } from 'react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { Logo } from '@/components/logo';
+import { DOCS } from '@/lib/links';
 import type { Viewer } from '@/lib/viewer';
 
 type Section = 'keys' | 'usage' | 'account';
@@ -69,6 +70,13 @@ function AppSidebar({ active, viewer }: { active: Section; viewer: Viewer }) {
                 )}
               </SidebarMenuItem>
             ))}
+            <SidebarMenuItem>
+              <SidebarMenuButton render={<a href={DOCS} target="_blank" rel="noopener" />}>
+                <BookOpenIcon />
+                <span>ドキュメント</span>
+                <ArrowSquareOutIcon className="ms-auto text-muted-foreground" aria-hidden="true" />
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
