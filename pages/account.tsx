@@ -49,7 +49,7 @@ export default function AccountPage({ viewer }: Props) {
             <DialogTrigger render={<Button variant="outline" className="h-11 rounded-full px-4 text-destructive hover:text-destructive" />}>アカウントを削除する</DialogTrigger>
             <DialogContent showCloseButton={false} className="text-base sm:max-w-132">
               <DialogTitle render={<Title size="h3" as="h2" />}>アカウントを削除しますか</DialogTitle>
-              <DialogDescription className="text-base text-foreground">発行した API キーは、すべてすぐに使えなくなります。元に戻せません。</DialogDescription>
+              <DialogDescription className="text-base text-foreground">発行した API キーは、最長 5 分ですべて使えなくなります。元に戻せません。</DialogDescription>
               <form
                 method="post"
                 action="/account/delete"
