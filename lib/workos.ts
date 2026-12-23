@@ -1,5 +1,6 @@
 import type { Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import { HTTPException } from 'hono/http-exception';
 import { NotFoundException, WorkOS } from '@workos-inc/node';
 import { env } from 'void/env';
 
@@ -11,7 +12,7 @@ export const workos = () => (client ??= new WorkOS(env.WORKOS_API_KEY, { clientI
 
 const cookieOptions = { path: '/', httpOnly: true, secure: true, sameSite: 'Lax' } as const;
 
-export class SessionUnavailable extends Error {}
+const unavailable = () => new HTTPException(503, { message: 'いま使えません' });
 
 const UNREACHABLE_CODES = new Set(['ERR_JWKS_TIMEOUT', 'ERR_JOSE_GENERIC']);
 const unreachable = (e: unknown) => e instanceof TypeError || (e instanceof Error && 'code' in e && UNREACHABLE_CODES.has(String(e.code)));
@@ -44,12 +45,12 @@ export async function currentUser(c: Context) {
   if (!sessionData) return null;
   const session = workos().userManagement.loadSealedSession({ sessionData, cookiePassword: env.WORKOS_COOKIE_PASSWORD });
   const auth = await session.authenticate().catch((e) => {
-    if (unreachable(e)) throw new SessionUnavailable();
+    if (unreachable(e)) throw unavailable();
     throw e;
   });
   if (auth.authenticated) return { user: auth.user, sessionId: auth.sessionId };
   const refreshed = await session.refresh({ cookiePassword: env.WORKOS_COOKIE_PASSWORD });
-  if (!refreshed.authenticated && 'retryable' in refreshed && refreshed.retryable) throw new SessionUnavailable();
+  if (!refreshed.authenticated && 'retryable' in refreshed && refreshed.retryable) throw unavailable();
   if (!refreshed.authenticated || !refreshed.sealedSession) {
     clearSession(c);
     return null;
