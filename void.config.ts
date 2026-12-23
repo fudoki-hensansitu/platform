@@ -2,6 +2,8 @@ import { defineConfig } from 'void/config';
 
 export default defineConfig({
   head: {
+    title: '風土記',
+    titleTemplate: '%s | 風土記',
     htmlAttrs: { lang: 'ja' },
     meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1' }],
   },
