@@ -12,7 +12,7 @@ export default function AccountDeletedPage() {
         <Logo className="h-7 w-auto text-primary" />
         <Title size="h1">アカウントを削除しました</Title>
         <p>発行していた API キーは、最長 5 分ですべて使えなくなります。また使うときは、もう一度ログインしてください。</p>
-        <Link href="/" className={cn(buttonVariants({ variant: 'outline' }), 'h-11 rounded-full border-foreground px-5')}>
+        <Link href="/" className={cn(buttonVariants({ variant: 'outline', size: 'pill' }), 'border-foreground')}>
           トップへ
         </Link>
       </div>

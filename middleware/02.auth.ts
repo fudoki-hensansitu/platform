@@ -1,6 +1,5 @@
-import { HTTPException } from 'hono/http-exception';
 import { defineMiddleware } from 'void';
-import { currentUser, sameOrigin, SessionUnavailable, type Current } from '../lib/workos';
+import { currentUser, sameOrigin, type Current } from '../lib/workos';
 
 declare module 'void' {
   interface CloudContextVariables {
@@ -20,14 +19,7 @@ export default defineMiddleware(async (c, next) => {
   if (!SAFE_METHODS.has(c.req.method) && !sameOrigin(c)) return c.text('この頁から操作してください', 403);
   if (PUBLIC_PATHS.has(path)) return next();
 
-  const current = await currentUser(c).catch((e) => {
-    if (e instanceof SessionUnavailable) return 'unavailable' as const;
-    throw e;
-  });
-  if (current === 'unavailable') {
-    if (c.req.header('accept')?.includes('text/html')) throw new HTTPException(503, { message: 'いま使えません' });
-    return c.json({ error: '時間をおいて試してください' }, 503);
-  }
+  const current = await currentUser(c);
   if (!current) return c.req.header('accept')?.includes('text/html') ? c.redirect('/') : c.json({ error: 'ログインしてください' }, 401);
   c.set('current', current);
   await next();
