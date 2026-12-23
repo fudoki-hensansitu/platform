@@ -9,6 +9,7 @@ let authenticate: () => Promise<unknown>;
 let refresh: () => Promise<unknown>;
 
 class NotFoundException extends Error {}
+const created = new Set<string>();
 const accounts = { organizations: new Set<string>(), users: new Set<string>() };
 let failing: 'organization' | 'user' | null = null;
 const remove = async (kind: 'organization' | 'user', from: Set<string>, id: string) => {
@@ -23,12 +24,23 @@ mock.module('@workos-inc/node', () => ({
   WorkOS: class {
     userManagement = {
       loadSealedSession: () => ({ authenticate: () => authenticate(), refresh: () => refresh() }),
+      listOrganizationMemberships: async () => ({ data: [] }),
+      createOrganizationMembership: async ({ organizationId }: { organizationId: string }) => {
+        if (!accounts.organizations.has(organizationId)) throw new NotFoundException();
+      },
       deleteUser: (id: string) => remove('user', accounts.users, id),
     };
     organizations = {
       getOrganizationByExternalId: async (userId: string) => {
         if (accounts.organizations.has(`org_of_${userId}`)) return { id: `org_of_${userId}` };
         throw new NotFoundException();
+      },
+      createOrganization: async ({ externalId }: { externalId: string }, options?: { idempotencyKey?: string }) => {
+        const id = `org_of_${externalId}`;
+        if (options?.idempotencyKey && created.has(options.idempotencyKey)) return { id };
+        if (options?.idempotencyKey) created.add(options.idempotencyKey);
+        accounts.organizations.add(id);
+        return { id };
       },
       deleteOrganization: (id: string) => remove('organization', accounts.organizations, id),
     };
@@ -37,7 +49,7 @@ mock.module('@workos-inc/node', () => ({
 
 const { default: auth } = (await import('../middleware/02.auth')) as unknown as { default: MiddlewareHandler };
 
-const { deleteAccount } = await import('../lib/workos');
+const { deleteAccount, ensurePersonalOrganization } = await import('../lib/workos');
 
 const app = new Hono<{ Variables: { current?: { user: { id: string } } } }>()
   .use(auth)
@@ -155,6 +167,17 @@ describe('退会', () => {
     failing = null;
     await deleteAccount('user_1');
     expect(remaining()).toEqual(['org_of_user_2', 'user_2']);
+  });
+
+  it('利用者だけが残っても、ログインし直せば organization を作り直す', async () => {
+    const user3 = { id: 'user_3', email: 'taro@example.com' };
+    accounts.users.add('user_3');
+    await ensurePersonalOrganization(user3);
+    failing = 'user';
+    await expect(deleteAccount('user_3')).rejects.toThrow('upstream down');
+    expect(accounts.organizations.has('org_of_user_3')).toBe(false);
+    await ensurePersonalOrganization(user3);
+    expect(accounts.organizations.has('org_of_user_3')).toBe(true);
   });
 
   it('もう消えている利用者は済んだものとして扱う', async () => {

@@ -76,7 +76,7 @@ export async function ensurePersonalOrganization(user: { id: string; email: stri
   const client = workos();
   const organization =
     (await personalOrganization(user.id)) ??
-    (await client.organizations.createOrganization({ name: user.email, externalId: user.id }, { idempotencyKey: `personal-organization-${user.id}` }));
+    (await client.organizations.createOrganization({ name: user.email, externalId: user.id }));
   const memberships = await client.userManagement.listOrganizationMemberships({ userId: user.id, organizationId: organization.id });
   if (memberships.data.length > 0) return;
   await client.userManagement.createOrganizationMembership({ userId: user.id, organizationId: organization.id });
