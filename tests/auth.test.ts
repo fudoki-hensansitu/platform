@@ -8,16 +8,36 @@ const expired = { authenticated: false, reason: 'invalid_jwt' };
 let authenticate: () => Promise<unknown>;
 let refresh: () => Promise<unknown>;
 
+class NotFoundException extends Error {}
+const accounts = { organizations: new Set<string>(), users: new Set<string>() };
+let failing: 'organization' | 'user' | null = null;
+const remove = async (kind: 'organization' | 'user', from: Set<string>, id: string) => {
+  if (failing === kind) throw new Error('upstream down');
+  if (!from.delete(id)) throw new NotFoundException();
+};
+
 mock.module('void', () => ({ defineMiddleware: (handler: unknown) => handler }));
 mock.module('void/env', () => ({ env: { WORKOS_API_KEY: 'key', WORKOS_CLIENT_ID: 'client', WORKOS_COOKIE_PASSWORD: 'password' } }));
 mock.module('@workos-inc/node', () => ({
-  NotFoundException: class extends Error {},
+  NotFoundException,
   WorkOS: class {
-    userManagement = { loadSealedSession: () => ({ authenticate: () => authenticate(), refresh: () => refresh() }) };
+    userManagement = {
+      loadSealedSession: () => ({ authenticate: () => authenticate(), refresh: () => refresh() }),
+      deleteUser: (id: string) => remove('user', accounts.users, id),
+    };
+    organizations = {
+      getOrganizationByExternalId: async (userId: string) => {
+        if (accounts.organizations.has(`org_of_${userId}`)) return { id: `org_of_${userId}` };
+        throw new NotFoundException();
+      },
+      deleteOrganization: (id: string) => remove('organization', accounts.organizations, id),
+    };
   },
 }));
 
 const { default: auth } = (await import('../middleware/02.auth')) as unknown as { default: MiddlewareHandler };
+
+const { deleteAccount } = await import('../lib/workos');
 
 const app = new Hono<{ Variables: { current?: { user: { id: string } } } }>()
   .use(auth)
@@ -106,5 +126,40 @@ describe('POST の送り元の検査', () => {
     ['sec-fetch-site', { 'sec-fetch-site': 'same-origin' }],
   ] as [string, Record<string, string>][])('同じ頁からの POST は %s を見て通す', async (_name, headers) => {
     expect(await (await request('/account/delete', { ...SESSION, ...headers }, 'POST')).text()).toBe('reached as user_1');
+  });
+});
+
+describe('退会', () => {
+  beforeEach(() => {
+    failing = null;
+    accounts.organizations = new Set(['org_of_user_1', 'org_of_user_2']);
+    accounts.users = new Set(['user_1', 'user_2']);
+  });
+
+  const remaining = () => [...accounts.organizations, ...accounts.users];
+
+  it('その利用者の organization と利用者だけを消す', async () => {
+    await deleteAccount('user_1');
+    expect(remaining()).toEqual(['org_of_user_2', 'user_2']);
+  });
+
+  it('organization を消せなければ何も消さずに失敗を伝える', async () => {
+    failing = 'organization';
+    await expect(deleteAccount('user_1')).rejects.toThrow('upstream down');
+    expect(remaining()).toEqual(['org_of_user_1', 'org_of_user_2', 'user_1', 'user_2']);
+  });
+
+  it('利用者を消せずに終わっても、もう一度で最後まで消える', async () => {
+    failing = 'user';
+    await expect(deleteAccount('user_1')).rejects.toThrow('upstream down');
+    failing = null;
+    await deleteAccount('user_1');
+    expect(remaining()).toEqual(['org_of_user_2', 'user_2']);
+  });
+
+  it('もう消えている利用者は済んだものとして扱う', async () => {
+    await deleteAccount('user_1');
+    await deleteAccount('user_1');
+    expect(remaining()).toEqual(['org_of_user_2', 'user_2']);
   });
 });

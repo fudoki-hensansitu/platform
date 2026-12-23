@@ -71,8 +71,8 @@ function KeysWidget() {
   );
 }
 
-export default function ApiKeysPage({ viewer }: Props) {
-  if (!viewer) return <SignIn />;
+export default function ApiKeysPage({ viewer, loginFailed }: Props) {
+  if (!viewer) return <SignIn failed={loginFailed} />;
   return (
     <AppShell active="keys" viewer={viewer}>
       <Title size="h1">API キー</Title>

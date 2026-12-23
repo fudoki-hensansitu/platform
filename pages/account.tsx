@@ -8,7 +8,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, Dia
 import { Title } from '@/components/ui/title';
 import type { Props } from './account.server';
 
-export default function AccountPage({ viewer }: Props) {
+export default function AccountPage({ viewer, deletionFailed }: Props) {
   const [deleting, setDeleting] = useState(false);
   return (
     <AppShell active="account" viewer={viewer}>
@@ -33,6 +33,11 @@ export default function AccountPage({ viewer }: Props) {
               退会
             </Title>
             <p className="text-sm text-muted-foreground">アカウントを削除すると、発行した API キーはすべて使えなくなります。元に戻せません。</p>
+            {deletionFailed && (
+              <p role="alert" className="text-destructive">
+                退会を終えられませんでした。もう一度アカウントを削除してください。
+              </p>
+            )}
           </div>
           <Dialog>
             <DialogTrigger render={<Button variant="outline" size="pill" className="px-4 text-destructive hover:text-destructive" />}>アカウントを削除する</DialogTrigger>

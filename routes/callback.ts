@@ -6,14 +6,19 @@ export const GET = defineHandler(async (c) => {
   const code = c.req.query('code');
   const state = c.req.query('state');
   const expected = consumeState(c);
-  if (!code || !state || state !== expected) return c.text('ログインをやり直してください', 400);
+  if (!code || !state || state !== expected) return c.redirect('/?login=failed');
 
-  const auth = await workos().userManagement.authenticateWithCode({
-    code,
-    clientId: env.WORKOS_CLIENT_ID,
-    session: { sealSession: true, cookiePassword: env.WORKOS_COOKIE_PASSWORD },
-  });
-  await ensurePersonalOrganization(auth.user);
-  saveSession(c, auth.sealedSession!);
-  return c.redirect('/');
+  try {
+    const auth = await workos().userManagement.authenticateWithCode({
+      code,
+      clientId: env.WORKOS_CLIENT_ID,
+      session: { sealSession: true, cookiePassword: env.WORKOS_COOKIE_PASSWORD },
+    });
+    await ensurePersonalOrganization(auth.user);
+    saveSession(c, auth.sealedSession!);
+    return c.redirect('/');
+  } catch (e) {
+    console.error('login failed', e instanceof Error ? e.constructor.name : typeof e);
+    return c.redirect('/?login=failed');
+  }
 });
