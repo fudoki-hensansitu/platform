@@ -24,7 +24,7 @@ function KeysUnavailable() {
   return (
     <div role="alert" className="flex flex-wrap items-center gap-4 text-destructive">
       <p>キーを読み込めませんでした。</p>
-      <Button variant="outline" size="lg" className="h-11 rounded-full border-foreground px-5 text-foreground" onClick={() => window.location.reload()}>
+      <Button variant="outline" size="pill" className="border-foreground text-foreground" onClick={() => window.location.reload()}>
         もう一度読み込む
       </Button>
     </div>

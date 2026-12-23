@@ -3,6 +3,7 @@ import { Link } from '@void/react';
 import type { ReactNode } from 'react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import { Initial } from '@/components/initial';
 import { Logo } from '@/components/logo';
 import { DOCS } from '@/lib/links';
 import type { Viewer } from '@/lib/viewer';
@@ -19,7 +20,7 @@ function NavUser({ viewer }: { viewer: Viewer }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="data-popup-open:bg-sidebar-accent" />}>
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-base font-medium text-secondary-foreground">{viewer.name.slice(0, 1).toUpperCase()}</span>
+        <Initial name={viewer.name} />
         <span className="grid min-w-0 flex-1 leading-[1.3]">
           <span className="truncate font-medium">{viewer.name}</span>
           <span className="truncate text-xs text-muted-foreground">{viewer.email}</span>
