@@ -12,7 +12,7 @@ export function SignIn({ failed }: { failed: boolean }) {
           <h1 className="mb-2 flex justify-center">
             <Logo className="h-12 w-auto text-primary" />
           </h1>
-          <p className="mb-6 text-center">風土記は、自治体のデータを整理し、AI から参照しやすくするプロダクトです。予算・決算・事業評価・議会を、出典つきで検索できます。ログインすると API キーを発行できます。</p>
+          <p className="mb-6 text-center">風土記は、自治体ごとに形の違うデータを集めて整理し、AI から参照しやすい形で配るプロダクトです。予算・決算・事業評価・議会を、出典つきで検索できます。ログインすると API キーを発行できます。</p>
           {failed && (
             <p role="alert" className="text-center text-destructive">
               ログインできませんでした。もう一度お試しください。
