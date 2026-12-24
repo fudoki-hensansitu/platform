@@ -9,7 +9,7 @@ type Node = { type: string; value?: string; children?: Node[] };
 
 function countChars(text: string): number {
   const prose = text
-    .replace(/https?:\/\/[^\s)>\]、。）」]+/g, "")
+    .replace(/https?:\/\/[^\s)>\]\u0080-\uffff]+/g, "")
     .replace(/\s/g, "");
   const halfWidth = prose.match(/[!-\u024f\uff61-\uff9f]/g)?.length ?? 0;
   return [...prose].length - halfWidth / 2;
