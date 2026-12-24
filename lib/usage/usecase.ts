@@ -1,6 +1,6 @@
 import type { ApiKeyVerdict } from '../api-keys';
-import { dayOf, monthOf, resetTimeOf, type Call, type MonthlyUsage, type Surface } from './domain';
-import { addCallWithinLimit, subtractCall } from './repository';
+import { dayOf, daysSoFar, monthOf, resetTimeOf, type Call, type DailyCalls, type MonthlyUsage, type Surface } from './domain';
+import { addCallWithinLimit, findMonth, subtractCall } from './repository';
 
 export type Quota = { limit: number; used: number; resetTime: string };
 export type CountCallResponse =
@@ -8,6 +8,8 @@ export type CountCallResponse =
   | { code: 'RESOURCE_EXHAUSTED'; organizationId: string; quota: Quota }
   | { code: 'UNAUTHENTICATED' }
   | { code: 'UNAVAILABLE' };
+
+export type UsageReport = Quota & { days: DailyCalls[] };
 
 const quotaOf = ({ limit, used, month }: MonthlyUsage): Quota => ({ limit, used, resetTime: resetTimeOf(month) });
 
@@ -33,5 +35,17 @@ export async function refundCall(db: D1Database, call: Call): Promise<void> {
     await subtractCall(db, call);
   } catch (e) {
     console.error('usage refund failed', errorName(e));
+  }
+}
+
+export async function readUsage(db: D1Database, organizationId: string, now = new Date()): Promise<UsageReport | null> {
+  const today = dayOf(now);
+  const month = monthOf(today);
+  try {
+    const { usage, counted } = await findMonth(db, organizationId, month);
+    return { ...quotaOf(usage), days: daysSoFar(month, today, counted) };
+  } catch (e) {
+    console.error('usage read failed', errorName(e));
+    return null;
   }
 }
