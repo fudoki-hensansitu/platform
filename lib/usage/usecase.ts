@@ -1,0 +1,37 @@
+import type { ApiKeyVerdict } from '../api-keys';
+import { dayOf, monthOf, resetTimeOf, type Call, type MonthlyUsage, type Surface } from './domain';
+import { addCallWithinLimit, subtractCall } from './repository';
+
+export type Quota = { limit: number; used: number; resetTime: string };
+export type CountCallResponse =
+  | { code: 'OK'; call: Call; quota: Quota }
+  | { code: 'RESOURCE_EXHAUSTED'; organizationId: string; quota: Quota }
+  | { code: 'UNAUTHENTICATED' }
+  | { code: 'UNAVAILABLE' };
+
+const quotaOf = ({ limit, used, month }: MonthlyUsage): Quota => ({ limit, used, resetTime: resetTimeOf(month) });
+
+const errorName = (e: unknown) => (e instanceof Error ? e.constructor.name : typeof e);
+
+export async function countCall(db: D1Database, verdict: ApiKeyVerdict, surface: Surface, now = new Date()): Promise<CountCallResponse> {
+  if (verdict.kind === 'invalid') return { code: 'UNAUTHENTICATED' };
+  if (verdict.kind === 'unavailable') return { code: 'UNAVAILABLE' };
+  const { organizationId } = verdict;
+  const call: Call = { organizationId, day: dayOf(now), surface };
+  try {
+    const { added, usage } = await addCallWithinLimit(db, call, monthOf(call.day));
+    const quota = quotaOf(usage);
+    return added ? { code: 'OK', call, quota } : { code: 'RESOURCE_EXHAUSTED', organizationId, quota };
+  } catch (e) {
+    console.error('usage count failed', errorName(e));
+    return { code: 'UNAVAILABLE' };
+  }
+}
+
+export async function refundCall(db: D1Database, call: Call): Promise<void> {
+  try {
+    await subtractCall(db, call);
+  } catch (e) {
+    console.error('usage refund failed', errorName(e));
+  }
+}
