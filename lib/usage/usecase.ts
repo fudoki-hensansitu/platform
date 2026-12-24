@@ -1,28 +1,30 @@
 import type { ApiKeyVerdict } from '../api-keys';
-import { dayOf, monthOf, resetAtOf, type Call, type MonthlyUsage, type Surface } from './domain';
+import { dayOf, monthOf, resetTimeOf, type Call, type MonthlyUsage, type Surface } from './domain';
 import { addCallWithinLimit, subtractCall } from './repository';
 
-export type Quota = { limit: number; used: number; resetAt: string };
-export type UseResult =
-  | ({ kind: 'ok'; organizationId: string; day: string } & Quota)
-  | ({ kind: 'exceeded'; organizationId: string } & Quota)
-  | { kind: 'invalid' }
-  | { kind: 'unavailable' };
+export type Quota = { limit: number; used: number; resetTime: string };
+export type CountCallResponse =
+  | { code: 'OK'; call: Call; quota: Quota }
+  | { code: 'RESOURCE_EXHAUSTED'; organizationId: string; quota: Quota }
+  | { code: 'UNAUTHENTICATED' }
+  | { code: 'UNAVAILABLE' };
 
-const quotaOf = ({ limit, used, month }: MonthlyUsage): Quota => ({ limit, used, resetAt: resetAtOf(month) });
+const quotaOf = ({ limit, used, month }: MonthlyUsage): Quota => ({ limit, used, resetTime: resetTimeOf(month) });
 
 const errorName = (e: unknown) => (e instanceof Error ? e.constructor.name : typeof e);
 
-export async function countCall(db: D1Database, verdict: ApiKeyVerdict, surface: Surface, now = new Date()): Promise<UseResult> {
-  if (verdict.kind !== 'ok') return verdict;
+export async function countCall(db: D1Database, verdict: ApiKeyVerdict, surface: Surface, now = new Date()): Promise<CountCallResponse> {
+  if (verdict.kind === 'invalid') return { code: 'UNAUTHENTICATED' };
+  if (verdict.kind === 'unavailable') return { code: 'UNAVAILABLE' };
   const { organizationId } = verdict;
-  const day = dayOf(now);
+  const call: Call = { organizationId, day: dayOf(now), surface };
   try {
-    const { added, usage } = await addCallWithinLimit(db, { organizationId, day, surface }, monthOf(day));
-    return added ? { kind: 'ok', organizationId, day, ...quotaOf(usage) } : { kind: 'exceeded', organizationId, ...quotaOf(usage) };
+    const { added, usage } = await addCallWithinLimit(db, call, monthOf(call.day));
+    const quota = quotaOf(usage);
+    return added ? { code: 'OK', call, quota } : { code: 'RESOURCE_EXHAUSTED', organizationId, quota };
   } catch (e) {
     console.error('usage count failed', errorName(e));
-    return { kind: 'unavailable' };
+    return { code: 'UNAVAILABLE' };
   }
 }
 

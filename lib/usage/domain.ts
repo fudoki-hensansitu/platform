@@ -15,4 +15,4 @@ export function monthOf(day: string): Month {
   return { from: dateOf(Date.UTC(year, month - 1)), until: dateOf(Date.UTC(year, month)) };
 }
 
-export const resetAtOf = (month: Month) => `${month.until}T00:00:00+09:00`;
+export const resetTimeOf = (month: Month) => `${month.until}T00:00:00+09:00`;
