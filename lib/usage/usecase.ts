@@ -1,6 +1,6 @@
 import type { ApiKeyVerdict } from '../api-keys';
-import { dayOf, monthOf, resetAtOf, useOnce, type Call, type MonthlyUsage, type Surface } from './domain';
-import { addCall, findMonthlyUsage, subtractCall } from './repository';
+import { dayOf, monthOf, resetAtOf, type Call, type MonthlyUsage, type Surface } from './domain';
+import { addCallWithinLimit, subtractCall } from './repository';
 
 export type Quota = { limit: number; used: number; resetAt: string };
 export type UseResult =
@@ -18,11 +18,8 @@ export async function countCall(db: D1Database, verdict: ApiKeyVerdict, surface:
   const { organizationId } = verdict;
   const day = dayOf(now);
   try {
-    const usage = await findMonthlyUsage(db, organizationId, monthOf(day));
-    const counted = useOnce(usage);
-    if (!counted) return { kind: 'exceeded', organizationId, ...quotaOf(usage) };
-    await addCall(db, { organizationId, day, surface });
-    return { kind: 'ok', organizationId, day, ...quotaOf(counted) };
+    const { added, usage } = await addCallWithinLimit(db, { organizationId, day, surface }, monthOf(day));
+    return added ? { kind: 'ok', organizationId, day, ...quotaOf(usage) } : { kind: 'exceeded', organizationId, ...quotaOf(usage) };
   } catch (e) {
     console.error('usage count failed', errorName(e));
     return { kind: 'unavailable' };

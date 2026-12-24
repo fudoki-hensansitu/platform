@@ -1,10 +1,10 @@
-const FREE_MONTHLY_CALLS = 1000;
+export const FREE_MONTHLY_CALLS = 1000;
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
 export type Surface = 'rest' | 'mcp';
 export type Month = { from: string; until: string };
 export type Call = { organizationId: string; day: string; surface: Surface };
-export type MonthlyUsage = { organizationId: string; month: Month; limit: number; used: number };
+export type MonthlyUsage = { month: Month; limit: number; used: number };
 
 const dateOf = (utc: number) => new Date(utc).toISOString().slice(0, 10);
 
@@ -16,12 +16,3 @@ export function monthOf(day: string): Month {
 }
 
 export const resetAtOf = (month: Month) => `${month.until}T00:00:00+09:00`;
-
-export const monthlyUsage = (organizationId: string, month: Month, used: number, raisedLimit: number | null): MonthlyUsage => ({
-  organizationId,
-  month,
-  limit: raisedLimit ?? FREE_MONTHLY_CALLS,
-  used,
-});
-
-export const useOnce = (usage: MonthlyUsage): MonthlyUsage | null => (usage.used < usage.limit ? { ...usage, used: usage.used + 1 } : null);
