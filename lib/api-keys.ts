@@ -31,12 +31,20 @@ async function cacheUrl(key: string): Promise<string> {
   return `https://auth-cache.platform.fudoki.dev/api-key/${[...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
 }
 
-export async function cachedVerdict(cache: VerdictCache, key: unknown, verify: (key: string) => Promise<ApiKeyVerdict>): Promise<ApiKeyVerdict> {
+const cacheFailed = (e: unknown) => {
+  console.error('api key cache failed', e instanceof Error ? e.constructor.name : typeof e);
+  return undefined;
+};
+
+export async function cachedVerdict(openCache: () => Promise<VerdictCache>, key: unknown, verify: (key: string) => Promise<ApiKeyVerdict>): Promise<ApiKeyVerdict> {
   if (!isKeyShaped(key)) return { kind: 'invalid' };
   const url = await cacheUrl(key);
-  const hit = await cache.match(url);
+  const cache = await openCache().catch(cacheFailed);
+  const hit = await cache?.match(url).catch(cacheFailed);
   if (hit) return hit.json();
   const verdict = await verify(key);
-  if (verdict.kind !== 'unavailable') await cache.put(url, Response.json(verdict, { headers: { 'Cache-Control': `max-age=${VERDICT_TTL_SECONDS}` } }));
+  if (verdict.kind !== 'unavailable') {
+    await cache?.put(url, Response.json(verdict, { headers: { 'Cache-Control': `max-age=${VERDICT_TTL_SECONDS}` } })).catch(cacheFailed);
+  }
   return verdict;
 }

@@ -22,8 +22,7 @@ export class ApiKeys extends WorkerEntrypoint<{ WORKOS_API_KEY: string }> {
 
 export class Usage extends WorkerEntrypoint<{ WORKOS_API_KEY: string; DB: D1Database }> {
   async use(key: string, surface: 'rest'): Promise<UseResult> {
-    const cache = await caches.open('api-key-verdict');
-    const verdict = await cachedVerdict(cache, key, (value) => verifyWithWorkOS(this.env.WORKOS_API_KEY, value));
+    const verdict = await cachedVerdict(() => caches.open('api-key-verdict'), key, (value) => verifyWithWorkOS(this.env.WORKOS_API_KEY, value));
     return countCall(this.env.DB, verdict, surface);
   }
 

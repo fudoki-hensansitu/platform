@@ -149,7 +149,7 @@ describe('cachedVerdict', () => {
       put: async (url: string, response: Response) => void stored.set(url, response),
     } as unknown as VerdictCache;
     let asked = 0;
-    const check = (key: unknown) => cachedVerdict(cache, key, async () => verdicts[asked++]!);
+    const check = (key: unknown) => cachedVerdict(async () => cache, key, async () => verdicts[asked++]!);
     return { stored, check, asked: () => asked };
   };
 
@@ -171,6 +171,16 @@ describe('cachedVerdict', () => {
     expect(await check('sk_1')).toEqual(ok('org_1'));
     expect(await check('sk_2')).toEqual({ kind: 'invalid' });
     expect(asked()).toBe(3);
+  });
+
+  it('still answers when the cache is down', async () => {
+    const down = () => Promise.reject(new TypeError('cache down sk_1'));
+    const opens = [down, async () => ({ match: down, put: down }) as unknown as VerdictCache];
+    const logged = await errorsOf(async () => {
+      for (const open of opens) expect(await cachedVerdict(open, 'sk_1', async () => ok('org_1'))).toEqual(ok('org_1'));
+    });
+    expect(logged).toContain('TypeError');
+    expect(logged).not.toContain('sk_1');
   });
 
   it('rejects a malformed key without looking it up', async () => {
