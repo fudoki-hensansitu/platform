@@ -13,7 +13,7 @@
 ├── hooks/           # shadcn/ui の部品が使う hook
 ├── routes/          # Void の route。ログイン（/login・/callback）・/logout・/account/delete・/widget-token
 ├── middleware/      # 全応答の header（CSP・iframe に埋めさせない・検索に載せない）と、ログインが要る道の検査
-├── lib/             # WorkOS の client とセッションの cookie（__Host-）・POST の Origin の検査・API キーの確認・回数を数える
+├── lib/             # WorkOS の client とセッションの cookie（__Host-）・POST の Origin の検査・API キーの確認。回数は usage/ が domain（上限と月の決まり）・repository（D1）・usecase（RPC の口が呼ぶ）に分けて持つ
 ├── db/              # D1 の表（schema.ts）と migration（`bunx void db generate` で作る）
 ├── worker.exports.ts # fudoki-api が service binding の RPC で呼ぶ口。Usage（キーを確かめて1回数える・取り消す）と ApiKeys（キーの確認だけ。Usage への切り替えが済んだら消す）。外の URL を持たないので共有の secret は要らない
 ├── env.ts           # WorkOS の値の schema（値は fnox と Void の secret）

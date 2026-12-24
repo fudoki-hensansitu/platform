@@ -1,7 +1,8 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { UnprocessableEntityException, WorkOS } from '@workos-inc/node';
 import { cachedVerdict, verifyApiKey, type ApiKeyVerdict } from './lib/api-keys';
-import { countCall, refundCall, type UsageEntry, type UseResult } from './lib/usage-count';
+import type { Call } from './lib/usage/domain';
+import { countCall, refundCall, type UseResult } from './lib/usage/usecase';
 
 const verifyWithWorkOS = (secret: string, key: unknown) =>
   verifyApiKey(key, (value) =>
@@ -26,7 +27,7 @@ export class Usage extends WorkerEntrypoint<{ WORKOS_API_KEY: string; DB: D1Data
     return countCall(this.env.DB, verdict, surface);
   }
 
-  refund(entry: UsageEntry): Promise<void> {
-    return refundCall(this.env.DB, entry);
+  refund(call: Call): Promise<void> {
+    return refundCall(this.env.DB, call);
   }
 }

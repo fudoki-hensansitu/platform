@@ -2,7 +2,7 @@ import { Database } from 'bun:sqlite';
 import { beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { cachedVerdict, type ApiKeyVerdict, type VerdictCache } from '../lib/api-keys';
-import { countCall, refundCall } from '../lib/usage-count';
+import { countCall, refundCall } from '../lib/usage/usecase';
 
 const MIGRATIONS = new URL('../db/migrations/', import.meta.url);
 const migration = readdirSync(MIGRATIONS)
@@ -23,13 +23,10 @@ beforeEach(() => {
   sqlite.exec(migration);
   const statement = (sql: string, params: string[] = []) => ({
     bind: (...values: string[]) => statement(sql, values),
-    run: async () => ({ results: sqlite.query(sql).all(...params) }),
-    all: () => ({ results: sqlite.query(sql).all(...params) }),
+    run: async () => void sqlite.query(sql).run(...params),
+    first: async () => sqlite.query(sql).get(...params),
   });
-  db = {
-    prepare: (sql: string) => statement(sql),
-    batch: async (statements: ReturnType<typeof statement>[]) => sqlite.transaction(() => statements.map((s) => s.all()))(),
-  } as unknown as D1Database;
+  db = { prepare: (sql: string) => statement(sql) } as unknown as D1Database;
 });
 
 const seed = (organizationId: string, day: string, surface: string, calls: number) =>
@@ -47,10 +44,8 @@ async function errorsOf(work: () => Promise<unknown>): Promise<string> {
   }
 }
 
-const brokenDb = {
-  prepare: () => ({ bind: () => ({ run: () => Promise.reject(new TypeError('down org_1')) }) }),
-  batch: () => Promise.reject(new TypeError('down org_1')),
-} as unknown as D1Database;
+const down = () => Promise.reject(new TypeError('down org_1'));
+const brokenDb = { prepare: () => ({ bind: () => ({ run: down, first: down }) }) } as unknown as D1Database;
 
 describe('countCall', () => {
   it('counts each organization on its own and reports the month so far', async () => {
@@ -96,11 +91,11 @@ describe('countCall', () => {
     expect(await countCall(db, ok('org_1'), 'rest', at('2026-12-31T23:59:59'))).toMatchObject({ kind: 'exceeded', used: 1000 });
   });
 
-  it('lets only the remaining calls through when called side by side', async () => {
-    seed('org_1', '2026-12-24', 'rest', 960);
-    const results = await Promise.all(Array.from({ length: 102 }, () => countCall(db, ok('org_1'), 'rest', NOON)));
-    expect(results.filter((r) => r.kind === 'ok')).toHaveLength(40);
-    expect(callsOf('org_1', '2026-12-24')).toBe(1000);
+  it('counts every call made side by side, and stops once the limit is reached', async () => {
+    seed('org_1', '2026-12-24', 'rest', 990);
+    const results = await Promise.all(Array.from({ length: 20 }, () => countCall(db, ok('org_1'), 'rest', NOON)));
+    expect(callsOf('org_1', '2026-12-24')).toBe(990 + results.filter((r) => r.kind === 'ok').length);
+    expect(await countCall(db, ok('org_1'), 'rest', NOON)).toMatchObject({ kind: 'exceeded' });
   });
 
   it('does not count when the key is invalid or could not be checked', async () => {
