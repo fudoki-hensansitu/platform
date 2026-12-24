@@ -1,6 +1,6 @@
 # platform
 
-風土記や補助金など、fudoki-hensansitu のサービスに共通するアカウントの頁。Cloudflare Worker を1つ作り `platform.fudoki.dev` で出す。持つ機能は Google ログインと、API キーの発行・一覧・失効で、どちらも WorkOS（AuthKit と、user scope の API Keys widget）に任せる。API の回数と月の上限は、platform の D1 が持つ。退会は WorkOS の利用者削除で行う。fudoki 以外のサービスのキーも同じ頁で発行するので、fudoki とは別の repo にしている。platform は repo とドメインの名前で、利用者向けには「風土記」と書く。
+風土記や補助金など、fudoki-hensansitu のサービスに共通するアカウントの頁。Cloudflare Worker を1つ作り `platform.fudoki.dev` で出す。持つ機能は Google ログインと、API キーの発行・一覧・失効で、どちらも WorkOS（AuthKit と、user scope の API Keys widget）に任せる。API の回数と月の上限は WorkOS の organization ごとに数え、platform の D1 が持つ。退会は WorkOS の利用者削除で行う。fudoki 以外のサービスのキーも同じ頁で発行するので、fudoki とは別の repo にしている。platform は repo とドメインの名前で、利用者向けには「風土記」と書く。
 
 設計の正本は home の wiki の[公開 API の認証](https://github.com/fudoki-hensansitu/home/blob/main/wiki/product/public-api-auth.md)。
 

@@ -11,7 +11,7 @@ const migration = readdirSync(MIGRATIONS)
   .map((name) => readFileSync(new URL(name, MIGRATIONS), 'utf8'))
   .join('\n');
 
-const ok = (userId: string): ApiKeyVerdict => ({ kind: 'ok', userId, organizationId: 'org_1', permissions: [] });
+const ok = (organizationId: string): ApiKeyVerdict => ({ kind: 'ok', userId: 'user_1', organizationId, permissions: [] });
 const at = (jst: string) => new Date(`${jst}+09:00`);
 const NOON = at('2026-12-24T12:00:00');
 
@@ -32,10 +32,10 @@ beforeEach(() => {
   } as unknown as D1Database;
 });
 
-const seed = (userId: string, day: string, surface: string, calls: number) =>
-  sqlite.query('INSERT INTO usage_daily VALUES (?, ?, ?, ?)').run(userId, day, surface, calls);
-const callsOf = (userId: string, day: string) =>
-  (sqlite.query("SELECT calls FROM usage_daily WHERE user_id = ? AND day = ? AND surface = 'rest'").get(userId, day) as { calls: number } | null)?.calls;
+const seed = (organizationId: string, day: string, surface: string, calls: number) =>
+  sqlite.query('INSERT INTO usage_daily VALUES (?, ?, ?, ?)').run(organizationId, day, surface, calls);
+const callsOf = (organizationId: string, day: string) =>
+  (sqlite.query("SELECT calls FROM usage_daily WHERE organization_id = ? AND day = ? AND surface = 'rest'").get(organizationId, day) as { calls: number } | null)?.calls;
 
 async function errorsOf(work: () => Promise<unknown>): Promise<string> {
   const spy = spyOn(console, 'error').mockImplementation(() => {});
@@ -48,88 +48,96 @@ async function errorsOf(work: () => Promise<unknown>): Promise<string> {
 }
 
 const brokenDb = {
-  prepare: () => ({ bind: () => ({ run: () => Promise.reject(new TypeError('down user_1')) }) }),
-  batch: () => Promise.reject(new TypeError('down user_1')),
+  prepare: () => ({ bind: () => ({ run: () => Promise.reject(new TypeError('down org_1')) }) }),
+  batch: () => Promise.reject(new TypeError('down org_1')),
 } as unknown as D1Database;
 
 describe('countCall', () => {
-  it('counts each user on their own and reports the month so far', async () => {
-    seed('user_1', '2026-12-01', 'mcp', 5);
-    seed('user_2', '2026-12-24', 'rest', 900);
-    await countCall(db, ok('user_1'), 'rest', NOON);
-    expect(await countCall(db, ok('user_1'), 'rest', NOON)).toEqual({
+  it('counts each organization on its own and reports the month so far', async () => {
+    seed('org_1', '2026-12-01', 'mcp', 5);
+    seed('org_2', '2026-12-24', 'rest', 900);
+    await countCall(db, ok('org_1'), 'rest', NOON);
+    expect(await countCall(db, ok('org_1'), 'rest', NOON)).toEqual({
       kind: 'ok',
-      userId: 'user_1',
+      organizationId: 'org_1',
       day: '2026-12-24',
       limit: 1000,
       used: 7,
       resetAt: '2027-01-01T00:00:00+09:00',
     });
-    expect(callsOf('user_1', '2026-12-24')).toBe(2);
+    expect(callsOf('org_1', '2026-12-24')).toBe(2);
   });
 
   it('stops at the limit across surfaces and leaves the count alone', async () => {
-    seed('user_1', '2026-12-01', 'mcp', 400);
-    seed('user_1', '2026-12-24', 'rest', 599);
-    expect(await countCall(db, ok('user_1'), 'rest', NOON)).toMatchObject({ kind: 'ok', used: 1000 });
-    expect(await countCall(db, ok('user_1'), 'rest', NOON)).toEqual({ kind: 'exceeded', userId: 'user_1', limit: 1000, used: 1000, resetAt: '2027-01-01T00:00:00+09:00' });
-    expect(callsOf('user_1', '2026-12-24')).toBe(600);
+    seed('org_1', '2026-12-01', 'mcp', 400);
+    seed('org_1', '2026-12-24', 'rest', 599);
+    expect(await countCall(db, ok('org_1'), 'rest', NOON)).toMatchObject({ kind: 'ok', used: 1000 });
+    expect(await countCall(db, ok('org_1'), 'rest', NOON)).toEqual({ kind: 'exceeded', organizationId: 'org_1', limit: 1000, used: 1000, resetAt: '2027-01-01T00:00:00+09:00' });
+    expect(callsOf('org_1', '2026-12-24')).toBe(600);
   });
 
-  it('uses the limit set for one user', async () => {
-    sqlite.query('INSERT INTO monthly_limits VALUES (?, ?)').run('user_1', 1001);
-    for (const user of ['user_1', 'user_2']) seed(user, '2026-12-24', 'rest', 1000);
-    expect(await countCall(db, ok('user_1'), 'rest', NOON)).toMatchObject({ kind: 'ok', limit: 1001, used: 1001 });
-    expect(await countCall(db, ok('user_1'), 'rest', NOON)).toMatchObject({ kind: 'exceeded', limit: 1001 });
-    expect(await countCall(db, ok('user_2'), 'rest', NOON)).toMatchObject({ kind: 'exceeded', limit: 1000 });
+  it('uses the limit set for one organization', async () => {
+    sqlite.query('INSERT INTO monthly_limits VALUES (?, ?)').run('org_1', 1001);
+    for (const organization of ['org_1', 'org_2']) seed(organization, '2026-12-24', 'rest', 1000);
+    expect(await countCall(db, ok('org_1'), 'rest', NOON)).toMatchObject({ kind: 'ok', limit: 1001, used: 1001 });
+    expect(await countCall(db, ok('org_1'), 'rest', NOON)).toMatchObject({ kind: 'exceeded', limit: 1001 });
+    expect(await countCall(db, ok('org_2'), 'rest', NOON)).toMatchObject({ kind: 'exceeded', limit: 1000 });
   });
 
   it('starts a new day and month at midnight in Japan', async () => {
-    seed('user_1', '2026-12-31', 'rest', 999);
-    expect(await countCall(db, ok('user_1'), 'rest', at('2026-12-31T23:59:59'))).toMatchObject({ kind: 'ok', day: '2026-12-31', used: 1000 });
-    expect(await countCall(db, ok('user_1'), 'rest', at('2027-01-01T00:00:00'))).toMatchObject({
+    seed('org_1', '2026-12-31', 'rest', 999);
+    expect(await countCall(db, ok('org_1'), 'rest', at('2026-12-31T23:59:59'))).toMatchObject({ kind: 'ok', day: '2026-12-31', used: 1000 });
+    expect(await countCall(db, ok('org_1'), 'rest', at('2027-01-01T00:00:00'))).toMatchObject({
       kind: 'ok',
       day: '2027-01-01',
       used: 1,
       resetAt: '2027-02-01T00:00:00+09:00',
     });
-    expect(await countCall(db, ok('user_1'), 'rest', at('2026-12-31T23:59:59'))).toMatchObject({ kind: 'exceeded', used: 1000 });
+    expect(await countCall(db, ok('org_1'), 'rest', at('2026-12-31T23:59:59'))).toMatchObject({ kind: 'exceeded', used: 1000 });
   });
 
   it('lets only the remaining calls through when called side by side', async () => {
-    seed('user_1', '2026-12-24', 'rest', 960);
-    const results = await Promise.all(Array.from({ length: 102 }, () => countCall(db, ok('user_1'), 'rest', NOON)));
+    seed('org_1', '2026-12-24', 'rest', 960);
+    const results = await Promise.all(Array.from({ length: 102 }, () => countCall(db, ok('org_1'), 'rest', NOON)));
     expect(results.filter((r) => r.kind === 'ok')).toHaveLength(40);
-    expect(callsOf('user_1', '2026-12-24')).toBe(1000);
+    expect(callsOf('org_1', '2026-12-24')).toBe(1000);
   });
 
   it('does not count when the key is invalid or could not be checked', async () => {
     for (const kind of ['invalid', 'unavailable'] as const) expect(await countCall(brokenDb, { kind }, 'rest', NOON)).toEqual({ kind });
   });
 
-  it('reports unavailable when D1 fails, without logging the user', async () => {
-    const logged = await errorsOf(async () => expect(await countCall(brokenDb, ok('user_1'), 'rest', NOON)).toEqual({ kind: 'unavailable' }));
+  it('reports unavailable when D1 fails, without logging the organization', async () => {
+    const logged = await errorsOf(async () => expect(await countCall(brokenDb, ok('org_1'), 'rest', NOON)).toEqual({ kind: 'unavailable' }));
     expect(logged).toContain('TypeError');
-    expect(logged).not.toContain('user_1');
+    expect(logged).not.toContain('org_1');
+  });
+});
+
+describe('members of one organization', () => {
+  it('share one count', async () => {
+    const as = (userId: string): ApiKeyVerdict => ({ kind: 'ok', userId, organizationId: 'org_1', permissions: [] });
+    await countCall(db, as('user_1'), 'rest', NOON);
+    expect(await countCall(db, as('user_2'), 'rest', NOON)).toMatchObject({ kind: 'ok', organizationId: 'org_1', used: 2 });
   });
 });
 
 describe('refundCall', () => {
-  const entry = { userId: 'user_1', day: '2026-12-24', surface: 'rest' } as const;
+  const entry = { organizationId: 'org_1', day: '2026-12-24', surface: 'rest' } as const;
 
   it('takes back one call and never goes below zero', async () => {
-    seed('user_1', '2026-12-24', 'rest', 1);
+    seed('org_1', '2026-12-24', 'rest', 1);
     await refundCall(db, entry);
     await refundCall(db, entry);
     await refundCall(db, { ...entry, day: '2026-12-23' });
-    expect(callsOf('user_1', '2026-12-24')).toBe(0);
-    expect(callsOf('user_1', '2026-12-23')).toBeUndefined();
+    expect(callsOf('org_1', '2026-12-24')).toBe(0);
+    expect(callsOf('org_1', '2026-12-23')).toBeUndefined();
   });
 
-  it('does not throw when D1 fails, without logging the user', async () => {
+  it('does not throw when D1 fails, without logging the organization', async () => {
     const logged = await errorsOf(() => refundCall(brokenDb, entry));
     expect(logged).toContain('TypeError');
-    expect(logged).not.toContain('user_1');
+    expect(logged).not.toContain('org_1');
   });
 });
 
@@ -145,7 +153,7 @@ describe('cachedVerdict', () => {
     return { stored, check, asked: () => asked };
   };
 
-  for (const verdict of [ok('user_1'), { kind: 'invalid' }] as const) {
+  for (const verdict of [ok('org_1'), { kind: 'invalid' }] as const) {
     it(`remembers ${verdict.kind} for five minutes, without storing the key`, async () => {
       const { stored, check, asked } = setup(verdict);
       expect(await check('sk_secret_value')).toEqual(verdict);
@@ -158,9 +166,9 @@ describe('cachedVerdict', () => {
   }
 
   it('asks again after unavailable, and for another key', async () => {
-    const { check, asked } = setup({ kind: 'unavailable' }, ok('user_1'), { kind: 'invalid' });
+    const { check, asked } = setup({ kind: 'unavailable' }, ok('org_1'), { kind: 'invalid' });
     expect(await check('sk_1')).toEqual({ kind: 'unavailable' });
-    expect(await check('sk_1')).toEqual(ok('user_1'));
+    expect(await check('sk_1')).toEqual(ok('org_1'));
     expect(await check('sk_2')).toEqual({ kind: 'invalid' });
     expect(asked()).toBe(3);
   });

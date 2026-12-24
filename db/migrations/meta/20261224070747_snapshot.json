@@ -1,14 +1,14 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "0db10c40-dfc5-435a-868d-85d06896defd",
+  "id": "f37a881a-7f55-4b34-b5c1-90034ba19928",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "monthly_limits": {
       "name": "monthly_limits",
       "columns": {
-        "user_id": {
-          "name": "user_id",
+        "organization_id": {
+          "name": "organization_id",
           "type": "text",
           "primaryKey": true,
           "notNull": true,
@@ -31,8 +31,8 @@
     "usage_daily": {
       "name": "usage_daily",
       "columns": {
-        "user_id": {
-          "name": "user_id",
+        "organization_id": {
+          "name": "organization_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -63,13 +63,13 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
-        "usage_daily_user_id_day_surface_pk": {
+        "usage_daily_organization_id_day_surface_pk": {
           "columns": [
-            "user_id",
+            "organization_id",
             "day",
             "surface"
           ],
-          "name": "usage_daily_user_id_day_surface_pk"
+          "name": "usage_daily_organization_id_day_surface_pk"
         }
       },
       "uniqueConstraints": {},
