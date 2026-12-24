@@ -1,6 +1,6 @@
 # platform
 
-風土記や補助金など、fudoki-hensansitu のサービスに共通するアカウントの頁。Cloudflare Worker を1つ作り `platform.fudoki.dev` で出す。持つ機能は Google ログインと、API キーの発行・一覧・失効で、どちらも WorkOS（AuthKit と、user scope の API Keys widget）に任せる。退会は WorkOS の利用者削除で行う。fudoki 以外のサービスのキーも同じ頁で発行するので、fudoki とは別の repo にしている。platform は repo とドメインの名前で、利用者向けには「風土記」と書く。
+風土記や補助金など、fudoki-hensansitu のサービスに共通するアカウントの頁。Cloudflare Worker を1つ作り `platform.fudoki.dev` で出す。持つ機能は Google ログインと、API キーの発行・一覧・失効で、どちらも WorkOS（AuthKit と、user scope の API Keys widget）に任せる。API の回数と月の上限は WorkOS の organization ごとに数え、platform の D1 が持つ。退会は WorkOS の利用者削除で行う。fudoki 以外のサービスのキーも同じ頁で発行するので、fudoki とは別の repo にしている。platform は repo とドメインの名前で、利用者向けには「風土記」と書く。
 
 設計の正本は home の wiki の[公開 API の認証](https://github.com/fudoki-hensansitu/home/blob/main/wiki/product/public-api-auth.md)。
 
@@ -13,10 +13,11 @@
 ├── hooks/           # shadcn/ui の部品が使う hook
 ├── routes/          # Void の route。ログイン（/login・/callback）・/logout・/account/delete・/widget-token
 ├── middleware/      # 全応答の header（CSP・iframe に埋めさせない・検索に載せない）と、ログインが要る道の検査
-├── lib/             # WorkOS の client とセッションの cookie（__Host-）・POST の Origin の検査・API キーの確認
-├── worker.exports.ts # fudoki-api が service binding の RPC（entrypoint ApiKeys）で呼ぶ API キーの確認。外の URL を持たないので共有の secret は要らない
+├── lib/             # WorkOS の client とセッションの cookie（__Host-）・POST の Origin の検査・API キーの確認・回数を数える
+├── db/              # D1 の表（schema.ts）と migration（`bunx void db generate` で作る）
+├── worker.exports.ts # fudoki-api が service binding の RPC で呼ぶ口。Usage（キーを確かめて1回数える・取り消す）と ApiKeys（キーの確認だけ。Usage への切り替えが済んだら消す）。外の URL を持たないので共有の secret は要らない
 ├── env.ts           # WorkOS の値の schema（値は fnox と Void の secret）
-├── void.config.ts   # Worker 名（platform）と公開先（本番は platform.fudoki.dev の Custom Domain、preview は workers.dev）
+├── void.config.ts   # Worker 名（platform）と公開先（本番は platform.fudoki.dev の Custom Domain、preview は workers.dev）、D1（本番は platform、preview は platform-preview）
 └── vite.config.ts
 ```
 
