@@ -17,7 +17,7 @@
 ├── db/              # D1 の表（schema.ts）と migration（`bunx void db generate` で作る）
 ├── worker.exports.ts # fudoki-api が service binding の RPC で呼ぶ口。Usage（キーを確かめて1回数える・取り消す）と ApiKeys（キーの確認だけ。Usage への切り替えが済んだら消す）。外の URL を持たないので共有の secret は要らない
 ├── env.ts           # WorkOS の値の schema（値は fnox と Void の secret）
-├── void.config.ts   # Worker 名（platform）と公開先（本番は platform.fudoki.dev の Custom Domain、preview は workers.dev）、D1（本番は platform、preview は platform-preview）
+├── void.config.ts   # Worker 名（platform）と公開先（本番は platform.fudoki.dev の Custom Domain、preview は workers.dev）、D1（本番は platform-prod、preview は platform-preview）
 └── vite.config.ts
 ```
 
