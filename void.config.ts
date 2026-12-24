@@ -15,5 +15,6 @@ export default defineConfig({
     routes: [{ pattern: 'platform.fudoki.dev', custom_domain: true }],
     workers_dev: false,
     preview_urls: true,
+    services: [{ binding: 'FUDOKI_USAGE', service: 'fudoki-api', entrypoint: 'Usage' }],
   },
 });

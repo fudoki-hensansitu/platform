@@ -1,6 +1,6 @@
 # platform
 
-風土記や補助金など、fudoki-hensansitu のサービスに共通するアカウントの頁。Cloudflare Worker を1つ作り `platform.fudoki.dev` で出す。持つ機能は Google ログインと、API キーの発行・一覧・失効で、どちらも WorkOS（AuthKit と、user scope の API Keys widget）に任せる。退会は WorkOS の利用者削除で行う。fudoki 以外のサービスのキーも同じ頁で発行するので、fudoki とは別の repo にしている。platform は repo とドメインの名前で、利用者向けには「風土記」と書く。
+風土記や補助金など、fudoki-hensansitu のサービスに共通するアカウントの頁。Cloudflare Worker を1つ作り `platform.fudoki.dev` で出す。持つ機能は Google ログイン、API キーの発行・一覧・失効、使用量の表示。ログインとキーは WorkOS（AuthKit と、user scope の API Keys widget）に任せ、回数は fudoki-api が数えたものを読むだけで、ここには持たない。退会は WorkOS の利用者削除で行う。fudoki 以外のサービスのキーも同じ頁で発行するので、fudoki とは別の repo にしている。platform は repo とドメインの名前で、利用者向けには「風土記」と書く。
 
 設計の正本は home の wiki の[公開 API の認証](https://github.com/fudoki-hensansitu/home/blob/main/wiki/product/public-api-auth.md)。
 
@@ -8,15 +8,15 @@
 
 ```
 .
-├── pages/           # 頁（React）。ログイン前の案内、API キー（API Keys widget）、アカウント（退会）
+├── pages/           # 頁（React）。ログイン前の案内、API キー（API Keys widget）、使用量、アカウント（退会）
 ├── components/      # 左の sidebar の枠（app-shell）と shadcn/ui の部品（ui/）
 ├── hooks/           # shadcn/ui の部品が使う hook
 ├── routes/          # Void の route。ログイン（/login・/callback）・/logout・/account/delete・/widget-token
 ├── middleware/      # 全応答の header（CSP・iframe に埋めさせない・検索に載せない）と、ログインが要る道の検査
-├── lib/             # WorkOS の client とセッションの cookie（__Host-）・POST の Origin の検査・API キーの確認
+├── lib/             # WorkOS の client とセッションの cookie（__Host-）・POST の Origin の検査・API キーの確認・使用量の読み取り（fudoki-api の RPC の応答の検査と、合計・残りの計算）
 ├── worker.exports.ts # fudoki-api が service binding の RPC（entrypoint ApiKeys）で呼ぶ API キーの確認。外の URL を持たないので共有の secret は要らない
 ├── env.ts           # WorkOS の値の schema（値は fnox と Void の secret）
-├── void.config.ts   # Worker 名（platform）と公開先（本番は platform.fudoki.dev の Custom Domain、preview は workers.dev）
+├── void.config.ts   # Worker 名（platform）と公開先（本番は platform.fudoki.dev の Custom Domain、preview は workers.dev）、fudoki-api の使用量を読む service binding（FUDOKI_USAGE）
 └── vite.config.ts
 ```
 
@@ -42,6 +42,7 @@ mise exec -- bun run deploy  # 本番へ。main に merge すると deploy workf
 - `fnox.toml` には preview（staging）の WorkOS の値だけを入れる。本番の key・client secret は入れず、Cloudflare の Worker secret に置く。WorkOS のアカウント・環境・secret は yuito が持つ
 - deploy workflow は GitHub secret の `CLOUDFLARE_API_TOKEN`・`CLOUDFLARE_ACCOUNT_ID` で Cloudflare に出す。Worker secret は deploy で消えない
 - PR ごとに deploy-preview workflow が Worker Preview を workers.dev（`https://pr-<番号>-platform.<subdomain>.workers.dev`）に出して PR に URL を comment し、閉じたら消す。preview は Cloudflare Access（platform previews）の内側にある。preview の secret は本番と別で、Previews の base config に staging の値を置く（`bunx wrangler preview base-config secret put <名前> --worker-name platform`）
+- service binding は preview からも本番の fudoki-api を呼ぶ（Worker Preview は別の Worker の preview を指せない）
 
 ## 技術スタック
 
