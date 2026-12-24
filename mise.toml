@@ -1,5 +1,5 @@
 [tools]
-bun = "1.4.5"
+bun = "1.5.0"
 node = "24.22.3"
 # workflow は release の発行元 workflow を固定する（mise 2026.9.2 以降で効く）
 fnox = { version = "1.50.0", workflow = "release.yml" }

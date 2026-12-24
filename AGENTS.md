@@ -28,6 +28,7 @@
 mise install
 mise exec -- bun install
 mise exec -- bun run dev     # vite dev
+mise exec -- bun run lint:md # md は1本2000字まで（コードブロックと URL を除き、半角は0.5字）
 mise exec -- bun run check   # 型検査
 mise exec -- bun run test    # unit テスト（bun test）
 mise exec -- bun run deploy  # 本番へ。main に merge すると deploy workflow も同じことをする
