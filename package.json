@@ -7,7 +7,7 @@
     "build": "vite build",
     "prepare": "void prepare",
     "check": "void prepare && tsc --noEmit",
-    "lint:md": "bun lint --no-script -c tools/markdown.lint.config.ts '**/*.md'",
+    "lint:md": "git ls-files -zco --exclude-standard '*.md' | xargs -0 bun lint --no-script --no-warn-ignored -c tools/markdown.lint.config.ts",
     "test": "bun test",
     "deploy": "void deploy --platform cloudflare"
   },

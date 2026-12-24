@@ -34,7 +34,7 @@ const maxChars: Rule.RuleModule = {
     const add = (node: Node) => {
       const lines = textOf(node).split("\n");
       total += countChars(
-        lines.filter((line) => !PROVENANCE.test(line)).join(""),
+        lines.filter((line) => !PROVENANCE.test(line)).join("\n"),
       );
     };
     return {
