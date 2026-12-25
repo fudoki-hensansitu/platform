@@ -35,12 +35,23 @@ function FreeTier({ usage }: { usage: UsageReport }) {
         <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-secondary" aria-hidden="true">
           <div className={cn('h-full', left ? 'bg-primary' : 'bg-(--kincha)')} style={{ width: left ? `${(usage.used / usage.limit) * 100}%` : '100%' }} />
         </div>
+        <dl className="mt-2 flex gap-4 text-sm text-muted-foreground">
+          {[
+            { name: 'API', calls: usage.surfaces.rest },
+            { name: 'MCP', calls: usage.surfaces.mcp },
+          ].map(({ name, calls }) => (
+            <div key={name} className="flex gap-1.5">
+              <dt>{name}</dt>
+              <dd className="text-foreground">{count(calls)}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
       {left === 0 && (
         <div className="rounded-lg border border-(--kincha) px-4 py-3.5">
           <p className="font-semibold">今月の無料枠を使い切りました</p>
           <p>
-            {monthDay(usage.resetTime)}の{Number(usage.resetTime.slice(11, 13))}時まで、API の呼び出しは止まります。追加で使う場合は{' '}
+            {monthDay(usage.resetTime)}の{Number(usage.resetTime.slice(11, 13))}時まで、API も MCP も止まります。追加で使う場合は{' '}
             <a href="mailto:support@fudoki.dev" className="text-primary underline hover:no-underline">
               support@fudoki.dev
             </a>{' '}
@@ -61,7 +72,7 @@ function Daily({ usage }: { usage: UsageReport }) {
         日ごとの回数
       </Title>
       {busiest.calls === 0 ? (
-        <p className="text-sm text-muted-foreground">まだ呼び出しがありません。API キーを作ると使えます。</p>
+        <p className="text-sm text-muted-foreground">まだ呼び出しがありません。API キーを作るか、AI のアプリに風土記をつなぐと使えます。</p>
       ) : (
         <div>
           <ol className="flex h-30 gap-[3px] border-b">
