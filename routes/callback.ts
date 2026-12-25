@@ -1,6 +1,7 @@
 import { defineHandler } from 'void';
 import { env } from 'void/env';
-import { consumeState, ensurePersonalOrganization, saveSession, workos } from '../lib/workos';
+import { ensurePersonalOrganization } from '../lib/organizations';
+import { consumeState, saveSession, workos } from '../lib/workos';
 
 export const GET = defineHandler(async (c) => {
   const code = c.req.query('code');
@@ -14,7 +15,7 @@ export const GET = defineHandler(async (c) => {
       clientId: env.WORKOS_CLIENT_ID,
       session: { sealSession: true, cookiePassword: env.WORKOS_COOKIE_PASSWORD },
     });
-    await ensurePersonalOrganization(auth.user);
+    await ensurePersonalOrganization(workos(), auth.user);
     saveSession(c, auth.sealedSession!);
     return c.redirect('/');
   } catch (e) {

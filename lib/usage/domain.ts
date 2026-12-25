@@ -17,6 +17,7 @@ export function monthOf(day: string): Month {
 
 export const resetTimeOf = (month: Month) => `${month.until}T00:00:00+09:00`;
 
+export type SurfaceCalls = Record<Surface, number>;
 export type DailyCalls = { date: string; calls: number };
 
 export function daysSoFar(month: Month, today: string, counted: DailyCalls[]): DailyCalls[] {

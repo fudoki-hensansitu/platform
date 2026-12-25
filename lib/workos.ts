@@ -1,8 +1,9 @@
 import type { Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { HTTPException } from 'hono/http-exception';
-import { NotFoundException, WorkOS } from '@workos-inc/node';
+import { WorkOS } from '@workos-inc/node';
 import { env } from 'void/env';
+import { nullIfNotFound, personalOrganization } from './organizations';
 
 const SESSION_COOKIE = '__Host-session';
 const STATE_COOKIE = '__Host-login_state';
@@ -61,25 +62,8 @@ export async function currentUser(c: Context) {
 
 export type Current = NonNullable<Awaited<ReturnType<typeof currentUser>>>;
 
-const nullIfNotFound = (e: unknown) => {
-  if (e instanceof NotFoundException) return null;
-  throw e;
-};
-
-const personalOrganization = (userId: string) => workos().organizations.getOrganizationByExternalId(userId).catch(nullIfNotFound);
-
 export async function personalOrganizationId(userId: string): Promise<string | null> {
-  return (await personalOrganization(userId))?.id ?? null;
-}
-
-export async function ensurePersonalOrganization(user: { id: string; email: string }): Promise<void> {
-  const client = workos();
-  const organization =
-    (await personalOrganization(user.id)) ??
-    (await client.organizations.createOrganization({ name: user.email, externalId: user.id }));
-  const memberships = await client.userManagement.listOrganizationMemberships({ userId: user.id, organizationId: organization.id });
-  if (memberships.data.length > 0) return;
-  await client.userManagement.createOrganizationMembership({ userId: user.id, organizationId: organization.id });
+  return (await personalOrganization(workos(), userId))?.id ?? null;
 }
 
 export async function deleteAccount(userId: string): Promise<void> {
