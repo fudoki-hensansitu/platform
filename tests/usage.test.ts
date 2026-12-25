@@ -2,7 +2,7 @@ import { Database } from 'bun:sqlite';
 import { beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { cachedVerdict, type ApiKeyVerdict, type VerdictCache } from '../lib/api-keys';
-import { countCall, refundCall } from '../lib/usage/usecase';
+import { countCall, readUsage, refundCall } from '../lib/usage/usecase';
 
 const MIGRATIONS = new URL('../db/migrations/', import.meta.url);
 const migration = readdirSync(MIGRATIONS)
@@ -136,6 +136,30 @@ describe('refundCall', () => {
   it('does not throw when D1 fails, without logging the organization', async () => {
     const logged = await errorsOf(() => refundCall(brokenDb, entry));
     expect(logged).toContain('TypeError');
+    expect(logged).not.toContain('org_1');
+  });
+});
+
+describe('readUsage', () => {
+  it('fills every day of the month so far, for that organization only', async () => {
+    seed('org_1', '2026-11-30', 'rest', 50);
+    seed('org_1', '2026-12-02', 'rest', 12);
+    seed('org_1', '2026-12-02', 'mcp', 3);
+    seed('org_2', '2026-12-01', 'rest', 9);
+    expect(await readUsage(db, 'org_1', at('2026-12-03T00:00:00'))).toEqual({
+      limit: 1000,
+      used: 15,
+      resetTime: '2027-01-01T00:00:00+09:00',
+      days: [
+        { date: '2026-12-01', calls: 0 },
+        { date: '2026-12-02', calls: 15 },
+        { date: '2026-12-03', calls: 0 },
+      ],
+    });
+  });
+
+  it('returns null when D1 fails, so the page does not show zero', async () => {
+    const logged = await errorsOf(async () => expect(await readUsage(brokenDb, 'org_1', NOON)).toBeNull());
     expect(logged).not.toContain('org_1');
   });
 });

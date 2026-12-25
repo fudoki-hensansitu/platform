@@ -10,9 +10,9 @@ import type { Viewer } from '@/lib/viewer';
 
 type Section = 'keys' | 'usage' | 'account';
 
-const NAV: { id: Section; label: string; icon: Icon; href: string | null }[] = [
+const NAV: { id: Section; label: string; icon: Icon; href: string }[] = [
   { id: 'keys', label: 'API キー', icon: KeyIcon, href: '/' },
-  { id: 'usage', label: '使用量', icon: ChartBarIcon, href: null },
+  { id: 'usage', label: '使用量', icon: ChartBarIcon, href: '/usage' },
   { id: 'account', label: 'アカウント', icon: UserCircleIcon, href: '/account' },
 ];
 
@@ -55,20 +55,10 @@ function AppSidebar({ active, viewer }: { active: Section; viewer: Viewer }) {
           <SidebarMenu>
             {NAV.map(({ id, label, icon: NavIcon, href }) => (
               <SidebarMenuItem key={id}>
-                {href ? (
-                  <SidebarMenuButton isActive={id === active} render={<Link href={href} aria-current={id === active ? 'page' : undefined} />}>
-                    <NavIcon />
-                    <span>{label}</span>
-                  </SidebarMenuButton>
-                ) : (
-                  <SidebarMenuButton disabled className="disabled:text-muted-foreground disabled:opacity-100">
-                    <NavIcon />
-                    <span>
-                      {label}
-                      <span className="sr-only">（準備中）</span>
-                    </span>
-                  </SidebarMenuButton>
-                )}
+                <SidebarMenuButton isActive={id === active} render={<Link href={href} aria-current={id === active ? 'page' : undefined} />}>
+                  <NavIcon />
+                  <span>{label}</span>
+                </SidebarMenuButton>
               </SidebarMenuItem>
             ))}
             <SidebarMenuItem>

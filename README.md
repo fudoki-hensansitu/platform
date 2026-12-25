@@ -1,6 +1,6 @@
 # platform
 
-fudoki-hensansitu のサービス（風土記など）に共通するアカウントの頁です。Google でログインし、各サービスの API キーを発行・一覧・失効します。認証とキーの管理は WorkOS に任せます。
+fudoki-hensansitu のサービス（風土記など）に共通するアカウントの頁です。Google でログインし、各サービスの API キーを発行・一覧・失効し、今月の使用量を見られます。認証とキーの管理は WorkOS に任せます。
 
 ## QuickStart
 

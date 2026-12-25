@@ -71,7 +71,7 @@ describe('ログインの検査', () => {
     expect(await (await request(path, HTML)).text()).toBe('reached as nobody');
   });
 
-  it.each(['/account', '/widget-token', '/not-listed'])('%s はログインが無いと頁をログイン前へ戻す', async (path) => {
+  it.each(['/account', '/usage', '/widget-token', '/not-listed'])('%s はログインが無いと頁をログイン前へ戻す', async (path) => {
     const res = await request(path, HTML);
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).toBe('/');
