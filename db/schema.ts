@@ -10,8 +10,3 @@ export const usageDaily = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.organizationId, table.day, table.surface] })],
 );
-
-export const monthlyLimits = sqliteTable('monthly_limits', {
-  organizationId: text('organization_id').primaryKey(),
-  calls: integer('calls').notNull(),
-});
