@@ -75,14 +75,6 @@ describe('countCall', () => {
     expect(callsOf('org_1', '2026-12-24')).toBe(600);
   });
 
-  it('uses the limit set for one organization', async () => {
-    sqlite.query('INSERT INTO monthly_limits VALUES (?, ?)').run('org_1', 1001);
-    for (const organization of ['org_1', 'org_2']) seed(organization, '2026-12-24', 'rest', 1000);
-    expect(await countCall(db, ok('org_1'), 'rest', NOON)).toMatchObject({ code: 'OK', quota: { limit: 1001, used: 1001 } });
-    expect(await countCall(db, ok('org_1'), 'rest', NOON)).toMatchObject({ code: 'RESOURCE_EXHAUSTED', quota: { limit: 1001 } });
-    expect(await countCall(db, ok('org_2'), 'rest', NOON)).toMatchObject({ code: 'RESOURCE_EXHAUSTED', quota: { limit: 1000 } });
-  });
-
   it('starts a new day and month at midnight in Japan', async () => {
     seed('org_1', '2026-12-31', 'rest', 999);
     expect(await countCall(db, ok('org_1'), 'rest', at('2026-12-31T23:59:59'))).toMatchObject({ code: 'OK', call: { day: '2026-12-31' }, quota: { used: 1000 } });

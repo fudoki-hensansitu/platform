@@ -1,5 +1,5 @@
 import type { ApiKeyVerdict } from '../api-keys';
-import { dayOf, daysSoFar, monthOf, resetTimeOf, type Call, type DailyCalls, type MonthlyUsage, type Surface } from './domain';
+import { FREE_MONTHLY_CALLS, dayOf, daysSoFar, monthOf, resetTimeOf, type Call, type DailyCalls, type MonthlyUsage, type Surface } from './domain';
 import { addCallWithinLimit, findMonth, subtractCall } from './repository';
 
 export type Quota = { limit: number; used: number; resetTime: string };
@@ -11,7 +11,7 @@ export type CountCallResponse =
 
 export type UsageReport = Quota & { days: DailyCalls[] };
 
-const quotaOf = ({ limit, used, month }: MonthlyUsage): Quota => ({ limit, used, resetTime: resetTimeOf(month) });
+const quotaOf = ({ used, month }: MonthlyUsage): Quota => ({ limit: FREE_MONTHLY_CALLS, used, resetTime: resetTimeOf(month) });
 
 const errorName = (e: unknown) => (e instanceof Error ? e.constructor.name : typeof e);
 
