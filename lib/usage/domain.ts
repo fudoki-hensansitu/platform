@@ -4,7 +4,7 @@ const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 export type Surface = 'rest' | 'mcp';
 export type Month = { from: string; until: string };
 export type Call = { organizationId: string; day: string; surface: Surface };
-export type MonthlyUsage = { month: Month; limit: number; used: number };
+export type MonthlyUsage = { month: Month; used: number };
 
 const dateOf = (utc: number) => new Date(utc).toISOString().slice(0, 10);
 
