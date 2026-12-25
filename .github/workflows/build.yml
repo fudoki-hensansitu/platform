@@ -20,4 +20,6 @@ jobs:
       - run: bun run lint:md
       - run: bun run check
       - run: bun run test
+      # deploy が本番の前に止める migration（pragma の無い破壊的な変更など）を PR で落とす。手元の D1 にだけ当てる
+      - run: bunx void db migrate
       - run: bun run build
