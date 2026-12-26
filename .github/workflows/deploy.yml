@@ -19,6 +19,7 @@ jobs:
           version: 2026.8.6
           install_args: bun node
       - run: bun install --frozen-lockfile
+      - run: bun run test
       - run: bun run deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

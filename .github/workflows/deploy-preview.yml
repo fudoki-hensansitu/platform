@@ -22,6 +22,12 @@ jobs:
       - run: bun run build
         env:
           CLOUDFLARE_PREVIEW_BUILD: 'true'
+      - name: preview の D1（platform-preview）に migration を当てる
+        run: ./node_modules/.bin/cf d1 migrations apply "$PREVIEW_D1_ID" --dir db/migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIEW_D1_ID: 26643c2b-5011-4d50-af7e-cf88be876ede
       - id: deploy
         run: |
           ./node_modules/.bin/cf previews deploy --preview-name "pr-$PR" --prebuilt | tee "$RUNNER_TEMP/preview.json"
