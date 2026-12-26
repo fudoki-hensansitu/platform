@@ -7,14 +7,19 @@ import type { UsageReport } from '@/lib/usage/usecase';
 import { cn } from '@/lib/utils';
 import type { Props } from './usage.server';
 
-const count = (n: number) => `${n.toLocaleString('ja-JP')}回`;
+const MICROS_PER_YEN = 1_000_000;
+const SURFACE_NAMES = { rest: 'API', mcp: 'MCP' };
+
+const yen = (micros: number) => (micros / MICROS_PER_YEN).toLocaleString('ja-JP', { maximumFractionDigits: 6 });
 const month = (date: string) => `${Number(date.slice(5, 7))}月`;
 const monthDay = (date: string) => `${month(date)}${Number(date.slice(8, 10))}日`;
 
 const Card = ({ className, ...props }: ComponentProps<'section'>) => <section className={cn('rounded-2xl border p-5 tabular-nums', className)} {...props} />;
 
 function FreeTier({ usage }: { usage: UsageReport }) {
-  const left = Math.max(0, usage.limit - usage.used);
+  const { remainingMicros, free } = usage;
+  const freeUsedMicros = free.grantedMicros - free.remainingMicros;
+  const stopped = remainingMicros === 0;
   return (
     <Card aria-labelledby="free-tier" className="grid content-start gap-3">
       <Title size="headline" as="h2" id="free-tier">
@@ -23,35 +28,24 @@ function FreeTier({ usage }: { usage: UsageReport }) {
       <p className="flex items-baseline gap-1">
         残り
         <Title size="display" as="span">
-          {left.toLocaleString('ja-JP')}
+          {yen(remainingMicros)}
         </Title>
-        回
+        円
       </p>
       <div>
         <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm text-muted-foreground">
           {month(usage.days[0].date)}
-          <b className="text-xl font-semibold text-foreground">{usage.used.toLocaleString('ja-JP')}</b>/ {count(usage.limit)}
+          <b className="text-xl font-semibold text-foreground">{yen(freeUsedMicros)}</b>/ {yen(free.grantedMicros)}円
         </p>
         <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-secondary" aria-hidden="true">
-          <div className={cn('h-full', left ? 'bg-primary' : 'bg-(--kincha)')} style={{ width: left ? `${(usage.used / usage.limit) * 100}%` : '100%' }} />
+          <div className={cn('h-full', stopped ? 'bg-(--kincha)' : 'bg-primary')} style={{ width: `${(freeUsedMicros / free.grantedMicros) * 100}%` }} />
         </div>
-        <dl className="mt-2 flex gap-4 text-sm text-muted-foreground">
-          {[
-            { name: 'API', calls: usage.surfaces.rest },
-            { name: 'MCP', calls: usage.surfaces.mcp },
-          ].map(({ name, calls }) => (
-            <div key={name} className="flex gap-1.5">
-              <dt>{name}</dt>
-              <dd className="text-foreground">{count(calls)}</dd>
-            </div>
-          ))}
-        </dl>
       </div>
-      {left === 0 && (
+      {stopped && (
         <div className="rounded-lg border border-(--kincha) px-4 py-3.5">
           <p className="font-semibold">今月の無料枠を使い切りました</p>
           <p>
-            {monthDay(usage.resetTime)}の{Number(usage.resetTime.slice(11, 13))}時まで、API も MCP も止まります。追加で使う場合は{' '}
+            {monthDay(free.resetTime)}の{Number(free.resetTime.slice(11, 13))}時まで、API と MCP の呼び出しは止まります。追加で使う場合は{' '}
             <a href="mailto:support@fudoki.dev" className="text-primary underline hover:no-underline">
               support@fudoki.dev
             </a>{' '}
@@ -63,30 +57,49 @@ function FreeTier({ usage }: { usage: UsageReport }) {
   );
 }
 
-function Daily({ usage }: { usage: UsageReport }) {
-  const { days } = usage;
-  const busiest = days.reduce((max, day) => (day.calls > max.calls ? day : max));
+function Surfaces({ usage }: { usage: UsageReport }) {
   return (
-    <Card aria-labelledby="daily" className="grid gap-3">
+    <Card aria-label="API と MCP の内訳">
+      <dl className="divide-y">
+        {usage.surfaces.map(({ surface, amountMicros, calls }) => (
+          <div key={surface} className="flex justify-between gap-3 py-1.5">
+            <dt>{SURFACE_NAMES[surface]}</dt>
+            <dd>
+              <b className="font-semibold">{yen(amountMicros)}円</b>
+              <span className="ml-2 text-sm text-muted-foreground">{calls.toLocaleString('ja-JP')}回</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  );
+}
+
+function Daily({ usage }: { usage: UsageReport }) {
+  const { days, usedMicros } = usage;
+  const busiest = days.reduce((max, day) => (day.amountMicros > max.amountMicros ? day : max));
+  const top = Math.max(busiest.amountMicros, MICROS_PER_YEN);
+  return (
+    <Card aria-labelledby="daily" className="grid gap-3 min-[900px]:col-span-full">
       <Title size="headline" as="h2" id="daily">
-        日ごとの回数
+        日ごとの金額
       </Title>
-      {busiest.calls === 0 ? (
+      {usedMicros === 0 ? (
         <p className="text-sm text-muted-foreground">まだ呼び出しがありません。API キーを作るか、AI のアプリに風土記をつなぐと使えます。</p>
       ) : (
         <div>
           <ol className="flex h-30 gap-[3px] border-b">
-            {days.map(({ date, calls }) => (
-              <li key={date} title={`${monthDay(date)} ${count(calls)}`} className="flex h-full min-w-0 flex-1 items-end justify-center">
-                <span className="sr-only">{`${monthDay(date)} ${count(calls)}`}</span>
-                {calls > 0 && <span className="min-h-0.5 w-full max-w-10 rounded-t-[3px] bg-primary" style={{ height: `${(calls / busiest.calls) * 100}%` }} />}
+            {days.map(({ date, amountMicros }) => (
+              <li key={date} title={`${monthDay(date)} ${yen(amountMicros)}円`} className="flex h-full min-w-0 flex-1 items-end justify-center">
+                <span className="sr-only">{`${monthDay(date)} ${yen(amountMicros)}円`}</span>
+                {amountMicros > 0 && <span className="min-h-0.5 w-full max-w-10 rounded-t-[3px] bg-primary" style={{ height: `${(amountMicros / top) * 100}%` }} />}
               </li>
             ))}
           </ol>
           <div className={cn('mt-3 flex gap-2 text-xs text-muted-foreground', days.length > 1 ? 'justify-between' : 'justify-center')}>
             {days.length > 1 && <span aria-hidden="true" className="shrink-0">{monthDay(days[0].date)}</span>}
             <span className="text-center">
-              最多 {monthDay(busiest.date)} {count(busiest.calls)}
+              最多 {monthDay(busiest.date)} {yen(busiest.amountMicros)}円
             </span>
             {days.length > 1 && <span aria-hidden="true" className="shrink-0">{monthDay(days[days.length - 1].date)}</span>}
           </div>
@@ -113,8 +126,9 @@ export default function UsagePage({ viewer, usage }: Props) {
       <Title size="h1">使用量</Title>
       <div className="mt-4">
         {usage ? (
-          <div className="grid gap-4">
+          <div className="grid gap-4 min-[900px]:grid-cols-[3fr_2fr]">
             <FreeTier usage={usage} />
+            <Surfaces usage={usage} />
             <Daily usage={usage} />
           </div>
         ) : (
