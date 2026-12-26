@@ -1,18 +1,36 @@
 import type { OrganizationVerdict } from '../verdict';
-import { FREE_MONTHLY_CALLS, dayOf, daysSoFar, monthOf, resetTimeOf, type Call, type DailyCalls, type MonthlyUsage, type Surface, type SurfaceCalls } from './domain';
-import { addCallWithinLimit, findMonth, subtractCall } from './repository';
+import {
+  amountOf,
+  dayOf,
+  daysSoFar,
+  freeCreditOf,
+  monthOf,
+  priceOf,
+  remainingOf,
+  resetTimeOf,
+  surfacesOf,
+  type Call,
+  type DailyAmount,
+  type Surface,
+  type SurfaceUsage,
+} from './domain';
+import { findMonth, giveBackCall, takeCall } from './repository';
 
-export type Quota = { limit: number; used: number; resetTime: string };
+export type Balance = { remainingMicros: number; freeResetTime: string };
 type Denial = { code: 'UNAUTHENTICATED' } | { code: 'UNAVAILABLE' };
 export type Caller = { code: 'OK'; organizationId: string } | Denial;
 export type CountCallResponse =
-  | { code: 'OK'; call: Call; quota: Quota }
-  | { code: 'RESOURCE_EXHAUSTED'; organizationId: string; quota: Quota }
+  | { code: 'OK'; call: Call; balance: Balance }
+  | { code: 'RESOURCE_EXHAUSTED'; organizationId: string; priceMicros: number; balance: Balance }
   | Denial;
 
-export type UsageReport = Quota & { surfaces: SurfaceCalls; days: DailyCalls[] };
-
-const quotaOf = ({ used, month }: MonthlyUsage): Quota => ({ limit: FREE_MONTHLY_CALLS, used, resetTime: resetTimeOf(month) });
+export type UsageReport = {
+  remainingMicros: number;
+  free: { grantedMicros: number; remainingMicros: number; resetTime: string };
+  usedMicros: number;
+  surfaces: SurfaceUsage[];
+  days: DailyAmount[];
+};
 
 const errorName = (e: unknown) => (e instanceof Error ? e.constructor.name : typeof e);
 
@@ -22,15 +40,28 @@ export function identify(verdict: OrganizationVerdict): Caller {
   return { code: 'OK', organizationId: verdict.organizationId };
 }
 
-export async function countCall(db: D1Database, verdict: OrganizationVerdict, surface: Surface, now = new Date()): Promise<CountCallResponse> {
+export async function countCall(
+  db: D1Database,
+  verdict: OrganizationVerdict,
+  { surface, priceClass }: { surface: Surface; priceClass: string },
+  now = new Date(),
+): Promise<CountCallResponse> {
   const caller = identify(verdict);
   if (caller.code !== 'OK') return caller;
+  const priceMicros = priceOf(priceClass);
+  if (priceMicros === null) {
+    console.error('usage price class unknown');
+    return { code: 'UNAVAILABLE' };
+  }
   const { organizationId } = caller;
-  const call: Call = { organizationId, day: dayOf(now), surface };
+  const day = dayOf(now);
+  const month = monthOf(day);
   try {
-    const { added, usage } = await addCallWithinLimit(db, call, monthOf(call.day));
-    const quota = quotaOf(usage);
-    return added ? { code: 'OK', call, quota } : { code: 'RESOURCE_EXHAUSTED', organizationId, quota };
+    const { taken, remainingMicros } = await takeCall(db, { organizationId, day, surface, priceMicros, free: freeCreditOf(month) });
+    const balance = { remainingMicros, freeResetTime: resetTimeOf(month) };
+    return taken.length > 0
+      ? { code: 'OK', call: { organizationId, day, surface, taken }, balance }
+      : { code: 'RESOURCE_EXHAUSTED', organizationId, priceMicros, balance };
   } catch (e) {
     console.error('usage count failed', errorName(e));
     return { code: 'UNAVAILABLE' };
@@ -39,7 +70,7 @@ export async function countCall(db: D1Database, verdict: OrganizationVerdict, su
 
 export async function refundCall(db: D1Database, call: Call): Promise<void> {
   try {
-    await subtractCall(db, call);
+    await giveBackCall(db, call);
   } catch (e) {
     console.error('usage refund failed', errorName(e));
   }
@@ -49,8 +80,17 @@ export async function readUsage(db: D1Database, organizationId: string, now = ne
   const today = dayOf(now);
   const month = monthOf(today);
   try {
-    const { surfaces, counted } = await findMonth(db, organizationId, month);
-    return { ...quotaOf({ month, used: surfaces.rest + surfaces.mcp }), surfaces, days: daysSoFar(month, today, counted) };
+    const { credits, usage } = await findMonth(db, organizationId, today, month);
+    const ungranted = freeCreditOf(month);
+    const granted = credits.find(({ source }) => source === ungranted.source);
+    const { grantedMicros, remainingMicros } = granted ?? ungranted;
+    return {
+      remainingMicros: remainingOf(granted ? credits : [...credits, ungranted]),
+      free: { grantedMicros, remainingMicros, resetTime: resetTimeOf(month) },
+      usedMicros: amountOf(usage),
+      surfaces: surfacesOf(usage),
+      days: daysSoFar(month, today, usage),
+    };
   } catch (e) {
     console.error('usage read failed', errorName(e));
     return null;

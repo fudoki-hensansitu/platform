@@ -1,6 +1,6 @@
 # platform
 
-風土記や補助金など、fudoki-hensansitu のサービスに共通するアカウントの頁。Cloudflare Worker を1つ作り `platform.fudoki.dev` で出す。持つ機能は Google ログインと、API キーの発行・一覧・失効で、どちらも WorkOS（AuthKit と、user scope の API Keys widget）に任せる。API と MCP の回数は WorkOS の organization ごとに platform の D1 で数え、使用量の頁で見せる。月の上限はどの組織も同じで、API と MCP で分け合う。退会は WorkOS の利用者削除で行う。fudoki 以外のサービスのキーも同じ頁で発行するので、fudoki とは別の repo にしている。platform は repo とドメインの名前で、利用者向けには「風土記」と書く。
+風土記や補助金など、fudoki-hensansitu のサービスに共通するアカウントの頁。Cloudflare Worker を1つ作り `platform.fudoki.dev` で出す。持つ機能は Google ログインと、API キーの発行・一覧・失効で、どちらも WorkOS（AuthKit と、user scope の API Keys widget）に任せる。API と MCP は、WorkOS の organization ごとの残高（platform の D1）から、呼ぶたびに1回の値段を引く。無料枠は毎月配る「月末で消える残高」で、使用量の頁で見せる。退会は WorkOS の利用者削除で行う。fudoki 以外のサービスのキーも同じ頁で発行するので、fudoki とは別の repo にしている。platform は repo とドメインの名前で、利用者向けには「風土記」と書く。
 
 設計の正本は home の wiki の[公開 API の認証](https://github.com/fudoki-hensansitu/home/blob/main/wiki/product/public-api-auth.md)。
 
@@ -13,9 +13,9 @@
 ├── hooks/           # shadcn/ui の部品が使う hook
 ├── routes/          # Void の route。ログイン（/login・/callback）・/logout・/account/delete・/widget-token
 ├── middleware/      # 全応答の header（CSP・iframe に埋めさせない・検索に載せない）と、ログインが要る道の検査
-├── lib/             # WorkOS の client とセッションの cookie（__Host-）・POST の Origin の検査・API キーと MCP の token の確認（答えは verdict.ts が5分覚える）・利用者の organization を引く、無ければ作る処理。回数は usage/ が domain（月の上限と区切り）・repository（D1。上限の中なら足す1文）・usecase（RPC の口が呼ぶ）に分けて持つ
-├── db/              # D1 の表（schema.ts）と migration（`bunx void db generate` で作る）
-├── worker.exports.ts # fudoki-api が service binding の RPC で呼ぶ口。Usage（`countCall` が API キーか MCP の token を確かめて1回数え、`refundCall` が取り消す。`verifyAccessToken` は token を確かめるだけ。メソッド名と結果の `code` は AIP の形にそろえる）と ApiKeys（キーの確認だけ。Usage への切り替えが済んだら消す）。外の URL を持たないので共有の secret は要らない
+├── lib/             # WorkOS の client とセッションの cookie（__Host-）・POST の Origin の検査・API キーと MCP の token の確認（答えは verdict.ts が5分覚える）・利用者の organization を引く、無ければ作る処理。usage/ は残高と使用量で、domain（1回の値段・無料枠・月の区切り・引く順番。金額は100万分の1円の整数）・repository（D1。無料枠を配る・引く・使用量に足すを1つの batch でする）・usecase（RPC の口が呼ぶ）・calls-contract（回数で数える fudoki-api のための読み替え。切り替えが済んだら消す）に分ける
+├── db/              # D1 の表（schema.ts。credits が残高で判定に使い、usage_daily は見せるための記録）と migration（`bunx void db generate` で作る）
+├── worker.exports.ts # fudoki-api が service binding の RPC で呼ぶ口。Usage（`countCall` が API キーか MCP の token を確かめて残高から1回の値段を引き、`refundCall` が引いた残高へ戻す。`verifyAccessToken` は token を確かめるだけ。メソッド名と結果の `code` は AIP の形にそろえる）と ApiKeys（キーの確認だけ。Usage への切り替えが済んだら消す）。外の URL を持たないので共有の secret は要らない
 ├── env.ts           # WorkOS の値の schema（値は fnox と Void の secret）。`WORKOS_AUTHKIT_ISSUER`（token の発行元）か `MCP_RESOURCE`（token の宛先）が無い間は、MCP の token だけを UNAVAILABLE で断る
 ├── void.config.ts   # Worker 名（platform）と公開先（本番は platform.fudoki.dev の Custom Domain、preview は workers.dev）、D1（本番は platform-prod、preview は platform-preview）
 └── vite.config.ts
@@ -43,7 +43,7 @@ mise exec -- bun run deploy  # 本番へ。main に merge すると deploy workf
 - repo は public なので、secret だけでなく WorkOS の organization ID・permission 名・client ID などの設定値も平文では tracked なファイルに入れない。実行時に env（Worker の secret・var）で受ける
 - `fnox.toml` には preview（staging）の WorkOS の値だけを入れる。本番の key・client secret は入れず、Cloudflare の Worker secret に置く。WorkOS のアカウント・環境・secret は yuito が持つ
 - deploy workflow は GitHub secret の `CLOUDFLARE_API_TOKEN`・`CLOUDFLARE_ACCOUNT_ID` で Cloudflare に出す。Worker secret は deploy で消えない
-- PR ごとに deploy-preview workflow が Worker Preview を workers.dev（`https://pr-<番号>-platform.<subdomain>.workers.dev`）に出して PR に URL を comment し、閉じたら消す。preview は Cloudflare Access（platform previews）の内側にある。preview の secret は本番と別で、Previews の base config に staging の値を置く（`bunx wrangler preview base-config secret put <名前> --worker-name platform`）
+- PR ごとに deploy-preview workflow が Worker Preview を workers.dev（`https://pr-<番号>-platform.<subdomain>.workers.dev`）に出して PR に URL を comment し、閉じたら消す。deploy の前に、どの PR も共有する D1（platform-preview）へ migration を当てる。preview は Cloudflare Access（platform previews）の内側にある。preview の secret は本番と別で、Previews の base config に staging の値を置く（`bunx wrangler preview base-config secret put <名前> --worker-name platform`）
 
 ## 技術スタック
 
