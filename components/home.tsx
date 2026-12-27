@@ -4,7 +4,7 @@ import { AppShell } from '@/components/app-shell';
 import { AgentTiles } from '@/components/onboarding/agent-tiles';
 import { ConnectSteps } from '@/components/onboarding/connect-steps';
 import { useCopy } from '@/components/onboarding/copy';
-import { Modal } from '@/components/onboarding/modal';
+import { StepModal } from '@/components/onboarding/step-modal';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Title } from '@/components/ui/title';
@@ -57,7 +57,7 @@ export function Home({ viewer }: { viewer: Viewer | null }) {
         </ul>
       </section>
       <Dialog open={connecting} onOpenChange={setConnecting}>
-        <Modal
+        <StepModal
           title="風土記をつなぐ"
           footer={
             <Button size="pill" className="ml-auto" onClick={() => setConnecting(false)}>
@@ -66,7 +66,7 @@ export function Home({ viewer }: { viewer: Viewer | null }) {
           }
         >
           <ConnectSteps agent={agent} />
-        </Modal>
+        </StepModal>
       </Dialog>
     </AppShell>
   );

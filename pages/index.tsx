@@ -1,6 +1,6 @@
 import './index.css';
 import { Home } from '@/components/home';
-import { LoginModal } from '@/components/login';
+import { LoginModal } from '@/components/login-modal';
 import { Onboarding } from '@/components/onboarding/onboarding';
 import type { Props } from './index.server';
 

@@ -1,22 +1,23 @@
 import { useState } from 'react';
-import { Login, SCREEN_NAMES, type Screen } from '@/components/login';
+import { LoginModal } from '@/components/login-modal';
 import { AgentTiles } from '@/components/onboarding/agent-tiles';
 import { ConnectSteps } from '@/components/onboarding/connect-steps';
-import { Modal } from '@/components/onboarding/modal';
+import { StepModal } from '@/components/onboarding/step-modal';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import type { Agent } from '@/lib/onboarding';
 import { cn } from '@/lib/utils';
 
-const STEPS = ['pick', 'connect', 'account', 'login'] as const;
+const STEPS = ['pick', 'connect', 'login'] as const;
 
 type Step = (typeof STEPS)[number];
 
-function Progress({ current }: { current: number }) {
+function Progress({ step }: { step: Step }) {
+  const current = STEPS.indexOf(step) + 1;
   return (
     <div role="img" aria-label={`${STEPS.length}段のうち${current}段目`} className="flex h-1 shrink-0 gap-1">
-      {STEPS.map((step, i) => (
-        <span key={step} className={cn('flex-1', i < current ? 'bg-primary' : 'bg-border')} />
+      {STEPS.map((each, i) => (
+        <span key={each} className={cn('flex-1', i < current ? 'bg-primary' : 'bg-border')} />
       ))}
     </div>
   );
@@ -25,46 +26,27 @@ function Progress({ current }: { current: number }) {
 export function Onboarding() {
   const [step, setStep] = useState<Step>('pick');
   const [agent, setAgent] = useState<Agent>('chatgpt');
-  const [screen, setScreen] = useState<Screen>('sign-in');
-  const at = STEPS.indexOf(step);
-  const titles: Record<Step, string> = { pick: '何から使いますか？', connect: '風土記をつなぐ', account: 'アカウントはありますか？', login: SCREEN_NAMES[screen] };
-  const openLogin = (chosen: Screen) => {
-    setScreen(chosen);
-    setStep('login');
-  };
+  if (step === 'login') return <LoginModal />;
 
+  const picking = step === 'pick';
   return (
     <Dialog open>
-      <Modal
-        title={titles[step]}
-        progress={<Progress current={at + 1} />}
+      <StepModal
+        title={picking ? '何から使いますか？' : '風土記をつなぐ'}
+        progress={<Progress step={step} />}
         footer={
           <>
-            <Button variant="ghost" size="pill" className="px-3" onClick={() => setStep(step === 'pick' ? 'account' : STEPS[at - 1]!)}>
-              {step === 'pick' ? 'スキップ' : '戻る'}
+            <Button variant="ghost" size="pill" className="px-3" onClick={() => setStep(picking ? 'login' : 'pick')}>
+              {picking ? 'スキップ' : '戻る'}
             </Button>
-            {(step === 'pick' || step === 'connect') && (
-              <Button size="pill" onClick={() => setStep(STEPS[at + 1]!)}>
-                次へ
-              </Button>
-            )}
+            <Button size="pill" onClick={() => setStep(picking ? 'connect' : 'login')}>
+              次へ
+            </Button>
           </>
         }
       >
-        {step === 'pick' && <AgentTiles selected={agent} onSelect={setAgent} />}
-        {step === 'connect' && <ConnectSteps agent={agent} />}
-        {step === 'account' && (
-          <div className="grid gap-3">
-            <Button size="pill" className="text-base" onClick={() => openLogin('sign-up')}>
-              新規登録
-            </Button>
-            <Button variant="outline" size="pill" className="border-foreground text-base" onClick={() => openLogin('sign-in')}>
-              ログイン
-            </Button>
-          </div>
-        )}
-        {step === 'login' && <Login screen={screen} onSwitch={setScreen} />}
-      </Modal>
+        {picking ? <AgentTiles selected={agent} onSelect={setAgent} /> : <ConnectSteps agent={agent} />}
+      </StepModal>
     </Dialog>
   );
 }
