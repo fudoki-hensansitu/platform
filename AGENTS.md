@@ -8,8 +8,8 @@
 
 ```
 .
-├── pages/           # 頁（React）。ログイン前の案内、API キー（API Keys widget）、使用量、アカウント（退会）
-├── components/      # 左の sidebar の枠（app-shell）と shadcn/ui の部品（ui/）
+├── pages/           # 頁（React）。ホーム（`/`。ログインしていない人には、`?onboarding` 付きなら AI を選んでつなぐ案内、無ければログインのモーダルを重ねる）、API キー（API Keys widget）、使用量、アカウント（退会）
+├── components/      # 左の sidebar の枠（app-shell）、案内のモーダル（onboarding/。つなぎ方の細かい場合分けは docs に任せる）、shadcn/ui の部品（ui/）
 ├── hooks/           # shadcn/ui の部品が使う hook
 ├── routes/          # Void の route。ログイン（/login・/callback）・/logout・/account/delete・/widget-token
 ├── middleware/      # 全応答の header（CSP・iframe に埋めさせない・検索に載せない）と、ログインが要る道の検査

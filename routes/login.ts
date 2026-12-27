@@ -8,6 +8,7 @@ export const GET = defineHandler((c) => {
     clientId: env.WORKOS_CLIENT_ID,
     redirectUri: callbackUrl(c),
     state: issueState(c),
+    screenHint: c.req.query('screen') === 'sign-up' ? 'sign-up' : 'sign-in',
   });
   return c.redirect(url);
 });

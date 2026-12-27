@@ -1,4 +1,4 @@
-import { ArrowSquareOutIcon, BookOpenIcon, ChartBarIcon, KeyIcon, SignOutIcon, UserCircleIcon, type Icon } from '@phosphor-icons/react';
+import { ArrowSquareOutIcon, BookOpenIcon, ChartBarIcon, HouseIcon, KeyIcon, SignOutIcon, UserCircleIcon, type Icon } from '@phosphor-icons/react';
 import { Link } from '@void/react';
 import type { ReactNode } from 'react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -8,10 +8,11 @@ import { Logo } from '@/components/logo';
 import { DOCS } from '@/lib/links';
 import type { Viewer } from '@/lib/viewer';
 
-type Section = 'keys' | 'usage' | 'account';
+type Section = 'home' | 'keys' | 'usage' | 'account';
 
 const NAV: { id: Section; label: string; icon: Icon; href: string }[] = [
-  { id: 'keys', label: 'API キー', icon: KeyIcon, href: '/' },
+  { id: 'home', label: 'ホーム', icon: HouseIcon, href: '/' },
+  { id: 'keys', label: 'API キー', icon: KeyIcon, href: '/api-keys' },
   { id: 'usage', label: '使用量', icon: ChartBarIcon, href: '/usage' },
   { id: 'account', label: 'アカウント', icon: UserCircleIcon, href: '/account' },
 ];
@@ -42,7 +43,7 @@ function NavUser({ viewer }: { viewer: Viewer }) {
   );
 }
 
-function AppSidebar({ active, viewer }: { active: Section; viewer: Viewer }) {
+function AppSidebar({ active, viewer }: { active: Section; viewer: Viewer | null }) {
   return (
     <Sidebar>
       <SidebarHeader className="pt-4">
@@ -73,16 +74,14 @@ function AppSidebar({ active, viewer }: { active: Section; viewer: Viewer }) {
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
-          <SidebarMenuItem>
-            <NavUser viewer={viewer} />
-          </SidebarMenuItem>
+          <SidebarMenuItem>{viewer && <NavUser viewer={viewer} />}</SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
   );
 }
 
-export function AppShell({ active, viewer, children }: { active: Section; viewer: Viewer; children: ReactNode }) {
+export function AppShell({ active, viewer, children }: { active: Section; viewer: Viewer | null; children: ReactNode }) {
   return (
     <SidebarProvider>
       <AppSidebar active={active} viewer={viewer} />
