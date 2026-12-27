@@ -17,6 +17,12 @@ const NAV: { id: Section; label: string; icon: Icon; href: string }[] = [
   { id: 'account', label: 'アカウント', icon: UserCircleIcon, href: '/account' },
 ];
 
+const logOut = () =>
+  fetch('/logout', { method: 'POST' })
+    .then((res) => res.json() as Promise<{ url: string }>)
+    .then(({ url }) => window.location.assign(url))
+    .catch(() => window.location.assign('/'));
+
 function NavUser({ viewer }: { viewer: Viewer }) {
   return (
     <DropdownMenu>
@@ -32,12 +38,10 @@ function NavUser({ viewer }: { viewer: Viewer }) {
           <DropdownMenuLabel className="truncate">{viewer.email}</DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <form method="post" action="/logout">
-          <DropdownMenuItem nativeButton render={<button type="submit" className="w-full" />}>
-            <SignOutIcon />
-            ログアウト
-          </DropdownMenuItem>
-        </form>
+        <DropdownMenuItem onClick={logOut}>
+          <SignOutIcon />
+          ログアウト
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

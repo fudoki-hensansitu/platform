@@ -10,8 +10,8 @@ import { cn } from '@/lib/utils';
 
 function continueWithEmail(event: SubmitEvent<HTMLFormElement>) {
   event.preventDefault();
-  const email = String(new FormData(event.currentTarget).get('email'));
-  window.location.assign(`/login?${new URLSearchParams({ email })}`);
+  const data = new FormData(event.currentTarget, event.nativeEvent.submitter);
+  window.location.assign(`/login?${new URLSearchParams({ email: String(data.get('email')), screen: String(data.get('screen')) })}`);
 }
 
 export const LoginModal = ({ failed = false }: { failed?: boolean }) => (
@@ -48,9 +48,14 @@ export const LoginModal = ({ failed = false }: { failed?: boolean }) => (
             autoComplete="email"
             className="h-12 min-w-0 rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           />
-          <Button type="submit" className="mt-3 h-12 text-base">
-            続ける
-          </Button>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <Button type="submit" name="screen" value="sign-in" className="h-12 text-base">
+              ログイン
+            </Button>
+            <Button type="submit" name="screen" value="sign-up" variant="outline" className="h-12 border-foreground text-base">
+              新規登録
+            </Button>
+          </div>
         </form>
         <p className="flex justify-center gap-4 text-xs text-muted-foreground">
           <a href={`${DOCS}/terms`} className="underline hover:no-underline">
