@@ -1,7 +1,6 @@
 import './index.css';
 import { useState } from 'react';
 import { AppShell } from '@/components/app-shell';
-import { GoogleMark } from '@/components/google-mark';
 import { Initial } from '@/components/initial';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -14,18 +13,12 @@ export default function AccountPage({ viewer, deletionFailed }: Props) {
     <AppShell active="account" viewer={viewer}>
       <div className="flex flex-col gap-6">
         <Title size="h1">アカウント</Title>
-        <section aria-label="ログインしているアカウント" className="flex items-center justify-between gap-4 rounded-2xl border px-6 py-5">
-          <div className="flex min-w-0 items-center gap-4">
-            <Initial name={viewer.name} className="size-12 text-xl" />
-            <div className="grid min-w-0 leading-snug">
-              <span className="truncate font-semibold">{viewer.name}</span>
-              <span className="truncate text-sm text-muted-foreground">{viewer.email}</span>
-            </div>
+        <section aria-label="ログインしているアカウント" className="flex items-center gap-4 rounded-2xl border px-6 py-5">
+          <Initial name={viewer.name} className="size-12 text-xl" />
+          <div className="grid min-w-0 leading-snug">
+            <span className="truncate font-semibold">{viewer.name}</span>
+            <span className="truncate text-sm text-muted-foreground">{viewer.email}</span>
           </div>
-          <span className="flex shrink-0 items-center gap-2">
-            <GoogleMark className="size-4 shrink-0" />
-            Google
-          </span>
         </section>
         <section className="flex flex-wrap items-center justify-between gap-4">
           <div>
