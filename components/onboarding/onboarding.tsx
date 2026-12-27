@@ -40,7 +40,7 @@ export function Onboarding() {
         progress={<Progress current={at + 1} />}
         footer={
           <>
-            <Button variant="ghost" size="pill" className="px-3" onClick={() => (step === 'pick' ? openLogin('sign-in') : setStep(STEPS[at - 1]!))}>
+            <Button variant="ghost" size="pill" className="px-3" onClick={() => setStep(step === 'pick' ? 'account' : STEPS[at - 1]!)}>
               {step === 'pick' ? 'スキップ' : '戻る'}
             </Button>
             {(step === 'pick' || step === 'connect') && (
