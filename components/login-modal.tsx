@@ -2,6 +2,7 @@ import type { SubmitEvent } from 'react';
 import { GoogleMark } from '@/components/google-mark';
 import { Logo } from '@/components/logo';
 import { Modal } from '@/components/modal';
+import { Or } from '@/components/or';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogTitle } from '@/components/ui/dialog';
 import { Title } from '@/components/ui/title';
@@ -31,11 +32,7 @@ export const LoginModal = ({ failed = false }: { failed?: boolean }) => (
           <GoogleMark className="size-5" />
           Google
         </a>
-        <div className="flex items-center gap-4 text-sm text-muted-foreground">
-          <span className="h-px flex-1 bg-border" />
-          または
-          <span className="h-px flex-1 bg-border" />
-        </div>
+        <Or>または</Or>
         <form onSubmit={continueWithEmail} className="grid gap-2">
           <label htmlFor="email" className="text-sm font-medium">
             メールアドレス

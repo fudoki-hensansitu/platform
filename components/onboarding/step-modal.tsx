@@ -3,7 +3,7 @@ import { Modal } from '@/components/modal';
 import { DialogTitle } from '@/components/ui/dialog';
 import { Title } from '@/components/ui/title';
 
-export const StepModal = ({ title, progress, footer, children }: { title: string; progress?: ReactNode; footer: ReactNode; children: ReactNode }) => (
+export const StepModal = ({ title, progress, footer, children }: { title: string; progress: ReactNode; footer: ReactNode; children: ReactNode }) => (
   <Modal>
     {progress}
     <DialogTitle render={<Title size="h3" as="h2" />} className="border-b p-4 text-xl leading-snug font-semibold sm:px-6 sm:py-5">

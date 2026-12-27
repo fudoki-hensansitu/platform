@@ -5,7 +5,7 @@ import { ConnectSteps } from '@/components/onboarding/connect-steps';
 import { StepModal } from '@/components/onboarding/step-modal';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import type { Agent } from '@/lib/onboarding';
+import { useAgent } from '@/lib/onboarding';
 import { cn } from '@/lib/utils';
 
 const STEPS = ['pick', 'connect', 'login'] as const;
@@ -25,14 +25,14 @@ function Progress({ step }: { step: Step }) {
 
 export function Onboarding() {
   const [step, setStep] = useState<Step>('pick');
-  const [agent, setAgent] = useState<Agent>('chatgpt');
+  const [agent, setAgent] = useAgent();
   if (step === 'login') return <LoginModal />;
 
   const picking = step === 'pick';
   return (
     <Dialog open>
       <StepModal
-        title={picking ? '何から使いますか？' : '風土記をつなぐ'}
+        title={picking ? 'どのAIから使いますか？' : '風土記をつなぐ'}
         progress={<Progress step={step} />}
         footer={
           <>
