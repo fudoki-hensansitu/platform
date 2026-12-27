@@ -30,7 +30,7 @@ const CONNECT: Record<Agent, { plugin?: Step[]; manual: Step[] }> = {
   claude: {
     plugin: [
       { button: { label: 'Claude に追加', href: `https://claude.ai/customize/connectors?${new URLSearchParams({ modal: 'add-custom-connector', connectorName: '風土記', connectorUrl: MCP })}` } },
-      { text: <>開いた画面で追加し、<B>接続</B>を押してログインする</> },
+      { text: <>開いた画面で<B>続ける</B>を押して追加し、<B>接続</B>を押してログインする</> },
     ],
     manual: [
       { text: <>パソコンで <Out href="https://claude.ai/customize/connectors">Claude のコネクタ</Out>を開き、<B>追加</B>から<B>カスタムコネクタを追加</B>を選ぶ</> },
