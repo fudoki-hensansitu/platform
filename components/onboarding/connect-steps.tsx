@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { AGENT_NAMES, AgentMark } from '@/components/onboarding/agent-tiles';
 import { CopyLine } from '@/components/onboarding/copy';
 import { Or } from '@/components/or';
 import { buttonVariants } from '@/components/ui/button';
 import type { Agent } from '@/lib/onboarding';
+import { cn } from '@/lib/utils';
 
 const MCP = 'https://api.fudoki.dev/mcp';
 const REPO = 'fudoki-hensansitu/fudoki';
@@ -16,9 +16,11 @@ const Out = ({ href, children }: { href: string; children: ReactNode }) => (
 
 const B = ({ children }: { children: ReactNode }) => <b className="font-semibold">{children}</b>;
 
-type Step = { text?: ReactNode; copy?: string; button?: { label: string; href: string } };
+type Step = { text: ReactNode; copy?: string };
 
-const CONNECT: Record<Agent, { plugin?: Step[]; manual: Step[] }> = {
+type Connect = { button?: { label: string; href: string }; plugin?: Step[]; manual: Step[] };
+
+const CONNECT: Record<Agent, Connect> = {
   chatgpt: {
     manual: [
       { text: <>パソコンで <Out href="https://chatgpt.com/plugins">ChatGPT のプラグイン</Out>を開き、<B>追加</B>から<B>カスタム MCP サーバーを追加</B>を選ぶ</> },
@@ -28,10 +30,7 @@ const CONNECT: Record<Agent, { plugin?: Step[]; manual: Step[] }> = {
     ],
   },
   claude: {
-    plugin: [
-      { button: { label: 'Claude に追加', href: `https://claude.ai/customize/connectors?${new URLSearchParams({ modal: 'add-custom-connector', connectorName: '風土記', connectorUrl: MCP })}` } },
-      { text: <>開いた画面で<B>続ける</B>を押して追加し、<B>接続</B>を押してログインする</> },
-    ],
+    button: { label: 'Claude に追加', href: `https://claude.ai/customize/connectors?${new URLSearchParams({ modal: 'add-custom-connector', connectorName: '風土記', connectorUrl: MCP })}` },
     manual: [
       { text: <>パソコンで <Out href="https://claude.ai/customize/connectors">Claude のコネクタ</Out>を開き、<B>追加</B>から<B>カスタムコネクタを追加</B>を選ぶ</> },
       { text: <>サーバー URL に次を入れ、<B>続ける</B>を押す</>, copy: MCP },
@@ -60,10 +59,7 @@ const CONNECT: Record<Agent, { plugin?: Step[]; manual: Step[] }> = {
     ],
   },
   cursor: {
-    plugin: [
-      { button: { label: 'Cursor に追加', href: `cursor://anysphere.cursor-deeplink/mcp/install?name=fudoki&config=${encodeURIComponent(btoa(JSON.stringify({ url: MCP })))}` } },
-      { text: '開いた画面で追加し、ログインする' },
-    ],
+    button: { label: 'Grok Build に追加', href: `cursor://anysphere.cursor-deeplink/mcp/install?name=fudoki&config=${encodeURIComponent(btoa(JSON.stringify({ url: MCP })))}` },
     manual: [
       { text: <><B>~/.cursor/mcp.json</B> に、今ある設定を残して足す</>, copy: `{ "mcpServers": { "fudoki": { "url": "${MCP}" } } }` },
       { text: '設定の画面で fudoki を有効にし、ログインする' },
@@ -79,7 +75,7 @@ const CONNECT: Record<Agent, { plugin?: Step[]; manual: Step[] }> = {
 
 const Steps = ({ steps }: { steps: Step[] }) => (
   <ol className="grid list-decimal gap-3 pl-6 marker:text-muted-foreground">
-    {steps.map(({ text, copy, button }, i) => (
+    {steps.map(({ text, copy }, i) => (
       <li key={i} className="min-w-0 pl-1">
         {text}
         {copy && (
@@ -87,30 +83,22 @@ const Steps = ({ steps }: { steps: Step[] }) => (
             <CopyLine text={copy} />
           </div>
         )}
-        {button && (
-          <a href={button.href} target="_blank" rel="noopener" className={buttonVariants({ size: 'pill' })}>
-            {button.label}
-          </a>
-        )}
       </li>
     ))}
   </ol>
 );
 
 export function ConnectSteps({ agent }: { agent: Agent }) {
-  const { plugin, manual } = CONNECT[agent];
+  const { button, plugin, manual } = CONNECT[agent];
   return (
     <>
-      <p className="flex items-center gap-2 font-semibold">
-        <AgentMark agent={agent} />
-        {AGENT_NAMES[agent]}
-      </p>
-      {plugin && (
-        <>
-          <Steps key={`${agent}-plugin`} steps={plugin} />
-          <Or>または、マニュアルで</Or>
-        </>
+      {button && (
+        <a href={button.href} target="_blank" rel="noopener" className={cn(buttonVariants(), 'h-12 text-base')}>
+          {button.label}
+        </a>
       )}
+      {plugin && <Steps key={`${agent}-plugin`} steps={plugin} />}
+      {(button || plugin) && <Or>または、マニュアルで</Or>}
       <Steps key={`${agent}-manual`} steps={manual} />
     </>
   );

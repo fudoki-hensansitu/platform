@@ -1,6 +1,6 @@
 import { CheckIcon, CopyIcon } from '@phosphor-icons/react';
 import { AppShell } from '@/components/app-shell';
-import { AgentTiles } from '@/components/onboarding/agent-tiles';
+import { AgentSelect } from '@/components/onboarding/agent-select';
 import { ConnectSteps } from '@/components/onboarding/connect-steps';
 import { useCopy } from '@/components/onboarding/copy';
 import { Title } from '@/components/ui/title';
@@ -34,8 +34,8 @@ export function Home({ viewer }: { viewer: Viewer | null }) {
         <Title size="h3" as="h2">
           つなぐ
         </Title>
-        <AgentTiles selected={agent} onSelect={setAgent} />
-        <div className="mt-1 grid gap-4 rounded-lg border bg-background p-4 sm:p-6">
+        <AgentSelect selected={agent} onSelect={setAgent} />
+        <div className="grid gap-4 rounded-lg border bg-background p-4 sm:p-6">
           <ConnectSteps agent={agent} />
         </div>
       </section>

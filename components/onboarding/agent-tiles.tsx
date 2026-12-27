@@ -8,7 +8,7 @@ export const AGENT_NAMES: Record<Agent, string> = {
   claude: 'Claude',
   'claude-code': 'Claude Code',
   codex: 'Codex',
-  cursor: 'Cursor',
+  cursor: 'Grok Build（旧\u00a0Cursor）',
   other: 'そのほかの AI',
 };
 
