@@ -1,4 +1,3 @@
-import { GoogleMark } from '@/components/google-mark';
 import { Logo } from '@/components/logo';
 import { buttonVariants } from '@/components/ui/button';
 import { DOCS } from '@/lib/links';
@@ -18,9 +17,8 @@ export function SignIn({ failed }: { failed: boolean }) {
               ログインできませんでした。もう一度お試しください。
             </p>
           )}
-          <a href="/login" className={cn(buttonVariants({ variant: 'outline' }), 'h-12 w-full gap-2 rounded-full text-base')}>
-            <GoogleMark className="size-4.5" />
-            Google で続行
+          <a href="/login" className={cn(buttonVariants({ variant: 'outline' }), 'h-12 w-full rounded-full text-base')}>
+            ログイン・新規登録
           </a>
         </div>
       </main>
