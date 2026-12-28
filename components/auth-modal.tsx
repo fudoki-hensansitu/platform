@@ -4,7 +4,7 @@ import { Logo } from '@/components/logo';
 import { Modal } from '@/components/modal';
 import { Or } from '@/components/or';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Dialog, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Title } from '@/components/ui/title';
 import { DOCS } from '@/lib/links';
 import { cn } from '@/lib/utils';
@@ -40,13 +40,13 @@ export function AuthModal({ initial, failed = false }: { initial: Screen; failed
               ログインできませんでした。もう一度お試しください。
             </p>
           )}
-          <p className="text-center text-sm">
+          <DialogDescription className="text-center text-foreground">
             {consentLead}
             <a href={`${DOCS}/terms`} target="_blank" rel="noopener" className="text-primary underline hover:no-underline">
               利用規約
             </a>
             に同意して登録します。
-          </p>
+          </DialogDescription>
           <a ref={google} href="/login?provider=google" className={cn(buttonVariants({ variant: 'outline' }), 'h-12 gap-2.5 text-base')}>
             <GoogleMark className="size-5" />
             Google で{title}
