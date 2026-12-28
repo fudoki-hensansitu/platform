@@ -1,4 +1,4 @@
-import { type SubmitEvent, useState } from 'react';
+import { type SubmitEvent, useRef, useState } from 'react';
 import { GoogleMark } from '@/components/google-mark';
 import { Logo } from '@/components/logo';
 import { Modal } from '@/components/modal';
@@ -11,14 +11,15 @@ import { cn } from '@/lib/utils';
 
 type Screen = 'sign-in' | 'sign-up';
 
-const SCREENS: Record<Screen, { title: string; ask: string; other: Screen }> = {
-  'sign-in': { title: 'ログイン', ask: '初めての方は', other: 'sign-up' },
-  'sign-up': { title: '新規登録', ask: '登録済みの方は', other: 'sign-in' },
+const SCREENS: Record<Screen, { title: string; consentLead: string; ask: string; other: Screen }> = {
+  'sign-in': { title: 'ログイン', consentLead: '初めての方は、', ask: '初めての方は', other: 'sign-up' },
+  'sign-up': { title: '新規登録', consentLead: '', ask: '登録済みの方は', other: 'sign-in' },
 };
 
 export function AuthModal({ initial, failed = false }: { initial: Screen; failed?: boolean }) {
   const [screen, setScreen] = useState(initial);
-  const { title, ask, other } = SCREENS[screen];
+  const google = useRef<HTMLAnchorElement>(null);
+  const { title, consentLead, ask, other } = SCREENS[screen];
 
   function continueWithEmail(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -28,7 +29,7 @@ export function AuthModal({ initial, failed = false }: { initial: Screen; failed
 
   return (
     <Dialog open>
-      <Modal className="max-w-105">
+      <Modal className="max-w-105" initialFocus={google}>
         <div className="grid gap-6 overflow-y-auto px-5 py-8 sm:px-10 sm:py-10">
           <Logo className="h-9 w-auto justify-self-center text-primary" />
           <DialogTitle render={<Title size="h3" as="h2" />} className="text-center text-xl leading-snug font-semibold">
@@ -39,7 +40,14 @@ export function AuthModal({ initial, failed = false }: { initial: Screen; failed
               ログインできませんでした。もう一度お試しください。
             </p>
           )}
-          <a href="/login?provider=google" className={cn(buttonVariants({ variant: 'outline' }), 'h-12 gap-2.5 text-base')}>
+          <p className="text-center text-sm">
+            {consentLead}
+            <a href={`${DOCS}/terms`} target="_blank" rel="noopener" className="text-primary underline hover:no-underline">
+              利用規約
+            </a>
+            に同意して登録します。
+          </p>
+          <a ref={google} href="/login?provider=google" className={cn(buttonVariants({ variant: 'outline' }), 'h-12 gap-2.5 text-base')}>
             <GoogleMark className="size-5" />
             Google で{title}
           </a>
