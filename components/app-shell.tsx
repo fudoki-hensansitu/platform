@@ -53,13 +53,13 @@ function NavUser({ viewer, active }: { viewer: Viewer; active: boolean }) {
 function AppSidebar({ active, viewer }: { active: Section; viewer: Viewer | null }) {
   return (
     <Sidebar>
-      <SidebarHeader className="pt-4">
+      <SidebarHeader className="px-4 pt-4">
         <Link href="/" className="flex h-12 items-center rounded-lg px-2">
           <Logo className="h-6 w-auto text-primary" />
         </Link>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
+        <SidebarGroup className="px-4">
           <SidebarMenu>
             {NAV.map(({ id, label, icon: NavIcon, href }) => (
               <SidebarMenuItem key={id}>
@@ -72,7 +72,7 @@ function AppSidebar({ active, viewer }: { active: Section; viewer: Viewer | null
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="px-4">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton render={<a href={DOCS} target="_blank" rel="noopener" />}>
@@ -99,7 +99,7 @@ export function AppShell({ active, viewer, children }: { active: Section; viewer
             <Logo className="h-6 w-auto text-primary" />
           </Link>
         </header>
-        <div className="w-full max-w-[960px] px-4 pt-6 pb-16 md:px-12 md:pt-10">{children}</div>
+        <div className="mx-auto w-full max-w-[816px] px-4 pt-6 pb-16 md:px-12 md:pt-10">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );
