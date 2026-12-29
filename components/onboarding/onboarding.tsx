@@ -8,7 +8,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { useAgent } from '@/lib/onboarding';
 import { cn } from '@/lib/utils';
 
-const STEPS = ['pick', 'connect', 'sign-up'] as const;
+const STEPS = ['pick', 'connect', 'sign-in'] as const;
 
 type Step = (typeof STEPS)[number];
 
@@ -24,9 +24,9 @@ function Progress({ step }: { step: Step }) {
 }
 
 export function Onboarding() {
-  const [step, setStep] = useState<Step | 'sign-in'>('pick');
+  const [step, setStep] = useState<Step>('pick');
   const [agent, setAgent] = useAgent();
-  if (step === 'sign-in' || step === 'sign-up') return <AuthModal initial={step} />;
+  if (step === 'sign-in') return <AuthModal initial={step} />;
 
   const picking = step === 'pick';
   return (
@@ -39,7 +39,7 @@ export function Onboarding() {
             <Button variant="ghost" size="pill" className="px-3" onClick={() => setStep(picking ? 'sign-in' : 'pick')}>
               {picking ? 'スキップ' : '戻る'}
             </Button>
-            <Button size="pill" onClick={() => setStep(picking ? 'connect' : 'sign-up')}>
+            <Button size="pill" onClick={() => setStep(picking ? 'connect' : 'sign-in')}>
               次へ
             </Button>
           </>
