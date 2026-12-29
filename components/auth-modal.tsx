@@ -5,21 +5,22 @@ import { Modal } from '@/components/modal';
 import { Or } from '@/components/or';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { Title } from '@/components/ui/title';
 import { DOCS } from '@/lib/links';
 import { cn } from '@/lib/utils';
 
 type Screen = 'sign-in' | 'sign-up';
 
-const SCREENS: Record<Screen, { title: string; consentLead: string; ask: string; other: Screen }> = {
-  'sign-in': { title: 'ログイン', consentLead: '初めての方は、', ask: '初めての方は', other: 'sign-up' },
-  'sign-up': { title: '新規登録', consentLead: '', ask: '登録済みの方は', other: 'sign-in' },
+const SCREENS: Record<Screen, { title: string; consentLead: string }> = {
+  'sign-in': { title: 'ログイン', consentLead: '初めての方は、' },
+  'sign-up': { title: '新規登録', consentLead: '' },
 };
+
+const SCREEN_ORDER: Screen[] = ['sign-in', 'sign-up'];
 
 export function AuthModal({ initial, failed = false }: { initial: Screen; failed?: boolean }) {
   const [screen, setScreen] = useState(initial);
   const google = useRef<HTMLAnchorElement>(null);
-  const { title, consentLead, ask, other } = SCREENS[screen];
+  const { title, consentLead } = SCREENS[screen];
 
   function continueWithEmail(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -32,9 +33,23 @@ export function AuthModal({ initial, failed = false }: { initial: Screen; failed
       <Modal className="max-w-105" initialFocus={google}>
         <div className="grid gap-6 overflow-y-auto px-5 py-8 sm:px-10 sm:py-10">
           <Logo className="h-9 w-auto justify-self-center text-primary" />
-          <DialogTitle render={<Title size="h3" as="h2" />} className="text-center text-xl leading-snug font-semibold">
-            {title}
-          </DialogTitle>
+          <DialogTitle className="sr-only">{title}</DialogTitle>
+          <div role="group" aria-label="ログインか新規登録かを選ぶ" className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
+            {SCREEN_ORDER.map((each) => (
+              <button
+                key={each}
+                type="button"
+                aria-pressed={each === screen}
+                onClick={() => setScreen(each)}
+                className={cn(
+                  'h-11 rounded-lg text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                  each === screen ? 'bg-primary font-semibold text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {SCREENS[each].title}
+              </button>
+            ))}
+          </div>
           {failed && screen === initial && (
             <p role="alert" className="text-center text-destructive">
               ログインできませんでした。もう一度お試しください。
@@ -68,12 +83,6 @@ export function AuthModal({ initial, failed = false }: { initial: Screen; failed
               {title}
             </Button>
           </form>
-          <p className="flex items-center justify-center text-sm text-muted-foreground">
-            {ask}
-            <Button variant="link" className="h-11 px-2 font-semibold underline" onClick={() => setScreen(other)}>
-              {SCREENS[other].title}
-            </Button>
-          </p>
           <p className="flex justify-center gap-4 text-xs text-muted-foreground">
             <a href={`${DOCS}/terms`} className="underline hover:no-underline">
               利用規約
