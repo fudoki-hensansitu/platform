@@ -1,7 +1,9 @@
 import './index.css';
+import { ChartBarIcon } from '@phosphor-icons/react';
+import { Link } from '@void/react';
 import type { ComponentProps } from 'react';
 import { AppShell } from '@/components/app-shell';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Title } from '@/components/ui/title';
 import type { UsageReport } from '@/lib/usage/usecase';
 import { cn } from '@/lib/utils';
@@ -16,12 +18,12 @@ const monthDay = (date: string) => `${month(date)}${Number(date.slice(8, 10))}�
 
 const Card = ({ className, ...props }: ComponentProps<'section'>) => <section className={cn('rounded-2xl border p-5 tabular-nums', className)} {...props} />;
 
-function FreeTier({ usage }: { usage: UsageReport }) {
+function FreeTier({ usage, className }: { usage: UsageReport; className?: string }) {
   const { remainingMicros, free } = usage;
   const freeUsedMicros = free.grantedMicros - free.remainingMicros;
   const stopped = remainingMicros === 0;
   return (
-    <Card aria-labelledby="free-tier" className="grid content-start gap-3">
+    <Card aria-labelledby="free-tier" className={cn('grid content-start gap-3', className)}>
       <Title size="headline" as="h2" id="free-tier">
         無料枠
       </Title>
@@ -76,7 +78,7 @@ function Surfaces({ usage }: { usage: UsageReport }) {
 }
 
 function Daily({ usage }: { usage: UsageReport }) {
-  const { days, usedMicros } = usage;
+  const { days } = usage;
   const busiest = days.reduce((max, day) => (day.amountMicros > max.amountMicros ? day : max));
   const top = Math.max(busiest.amountMicros, MICROS_PER_YEN);
   return (
@@ -84,28 +86,55 @@ function Daily({ usage }: { usage: UsageReport }) {
       <Title size="headline" as="h2" id="daily">
         日ごとの金額
       </Title>
-      {usedMicros === 0 ? (
-        <p className="text-sm text-muted-foreground">まだ呼び出しがありません。API キーを作るか、AI のアプリに風土記をつなぐと使えます。</p>
-      ) : (
-        <div>
-          <ol className="flex h-30 gap-[3px] border-b">
-            {days.map(({ date, amountMicros }) => (
-              <li key={date} title={`${monthDay(date)} ${yen(amountMicros)}円`} className="flex h-full min-w-0 flex-1 items-end justify-center">
-                <span className="sr-only">{`${monthDay(date)} ${yen(amountMicros)}円`}</span>
-                {amountMicros > 0 && <span className="min-h-0.5 w-full max-w-10 rounded-t-[3px] bg-primary" style={{ height: `${(amountMicros / top) * 100}%` }} />}
-              </li>
-            ))}
-          </ol>
-          <div className={cn('mt-3 flex gap-2 text-xs text-muted-foreground', days.length > 1 ? 'justify-between' : 'justify-center')}>
-            {days.length > 1 && <span aria-hidden="true" className="shrink-0">{monthDay(days[0].date)}</span>}
-            <span className="text-center">
-              最多 {monthDay(busiest.date)} {yen(busiest.amountMicros)}円
-            </span>
-            {days.length > 1 && <span aria-hidden="true" className="shrink-0">{monthDay(days[days.length - 1].date)}</span>}
-          </div>
+      <div>
+        <ol className="flex h-30 gap-[3px] border-b">
+          {days.map(({ date, amountMicros }) => (
+            <li key={date} title={`${monthDay(date)} ${yen(amountMicros)}円`} className="flex h-full min-w-0 flex-1 items-end justify-center">
+              <span className="sr-only">{`${monthDay(date)} ${yen(amountMicros)}円`}</span>
+              {amountMicros > 0 && <span className="min-h-0.5 w-full max-w-10 rounded-t-[3px] bg-primary" style={{ height: `${(amountMicros / top) * 100}%` }} />}
+            </li>
+          ))}
+        </ol>
+        <div className={cn('mt-3 flex gap-2 text-xs text-muted-foreground', days.length > 1 ? 'justify-between' : 'justify-center')}>
+          {days.length > 1 && <span aria-hidden="true" className="shrink-0">{monthDay(days[0].date)}</span>}
+          <span className="text-center">
+            最多 {monthDay(busiest.date)} {yen(busiest.amountMicros)}円
+          </span>
+          {days.length > 1 && <span aria-hidden="true" className="shrink-0">{monthDay(days[days.length - 1].date)}</span>}
         </div>
-      )}
+      </div>
     </Card>
+  );
+}
+
+function NoCalls() {
+  return (
+    <Card aria-labelledby="no-calls" className="grid min-h-70 content-center justify-items-center gap-5 px-6 py-10 text-center min-[900px]:col-span-full">
+      <ChartBarIcon className="size-10 text-muted-foreground" aria-hidden="true" />
+      <Title size="headline" as="h2" id="no-calls">
+        今月の呼び出しはまだありません
+      </Title>
+      <Link href="/" className={cn(buttonVariants({ size: 'pill' }))}>
+        つなぎ方を見る
+      </Link>
+    </Card>
+  );
+}
+
+function UsageReportCards({ usage }: { usage: UsageReport }) {
+  const unused = usage.usedMicros === 0;
+  return (
+    <div className="grid gap-4 min-[900px]:grid-cols-[3fr_2fr]">
+      <FreeTier usage={usage} className={cn(unused && 'min-[900px]:col-span-full')} />
+      {unused ? (
+        <NoCalls />
+      ) : (
+        <>
+          <Surfaces usage={usage} />
+          <Daily usage={usage} />
+        </>
+      )}
+    </div>
   );
 }
 
@@ -125,15 +154,7 @@ export default function UsagePage({ viewer, usage }: Props) {
     <AppShell active="usage" viewer={viewer}>
       <Title size="h1">使用量</Title>
       <div className="mt-4">
-        {usage ? (
-          <div className="grid gap-4 min-[900px]:grid-cols-[3fr_2fr]">
-            <FreeTier usage={usage} />
-            <Surfaces usage={usage} />
-            <Daily usage={usage} />
-          </div>
-        ) : (
-          <UsageUnavailable />
-        )}
+        {usage ? <UsageReportCards usage={usage} /> : <UsageUnavailable />}
       </div>
     </AppShell>
   );

@@ -26,9 +26,54 @@
   --accent-contrast: var(--destructive-foreground);
 }
 
-.rt-Flex:has(> .woswidgets-api-keys-search),
-[data-woswidgets-widget-state='loading'] > .rt-Flex:first-child {
+.rt-Flex:has(> .woswidgets-api-keys-search) {
   gap: 12px;
+}
+
+[data-woswidgets-widget-state='loading'],
+[data-woswidgets-widget-state='resolved']:has(> button) {
+  --key: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M216.57,39.43A80,80,0,0,0,83.91,120.78L28.69,176A15.86,15.86,0,0,0,24,187.31V216a16,16,0,0,0,16,16H72a8,8,0,0,0,8-8V208H96a8,8,0,0,0,8-8V184h16a8,8,0,0,0,5.66-2.34l9.56-9.57A79.73,79.73,0,0,0,160,176h.1A80,80,0,0,0,216.57,39.43ZM224,98.1c-1.09,34.09-29.75,61.86-63.89,61.9H160a63.7,63.7,0,0,1-23.65-4.51,8,8,0,0,0-8.84,1.68L116.69,168H96a8,8,0,0,0-8,8v16H72a8,8,0,0,0-8,8v16H40V187.31l58.83-58.82a8,8,0,0,0,1.68-8.84A63.72,63.72,0,0,1,96,95.92c0-34.14,27.81-62.8,61.9-63.89A64,64,0,0,1,224,98.1ZM192,76a12,12,0,1,1-12-12A12,12,0,0,1,192,76Z'/%3E%3C/svg%3E");
+  --plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z'/%3E%3C/svg%3E");
+  gap: 20px;
+  min-height: 280px;
+  padding: 40px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+[data-woswidgets-widget-state='loading'] > * {
+  display: none;
+}
+
+[data-woswidgets-widget-state='resolved']:has(> button)::before {
+  width: 40px;
+  height: 40px;
+  background: var(--muted-foreground);
+  mask: var(--key) center / contain no-repeat;
+  content: '';
+}
+
+[data-woswidgets-widget-state='resolved']:has(> button) .rt-Heading {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+[data-woswidgets-widget-state='resolved']:has(> button) .rt-Text:empty {
+  display: none;
+}
+
+[data-woswidgets-widget-state='resolved'] > button {
+  height: 44px;
+  padding: 0 20px;
+}
+
+[data-woswidgets-widget-state='resolved'] > button::before {
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: var(--plus) center / contain no-repeat;
+  content: '';
 }
 
 .rt-CalloutRoot[data-accent-color=''] {
