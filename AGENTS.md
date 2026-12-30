@@ -13,9 +13,9 @@
 ├── hooks/           # shadcn/ui の部品が使う hook
 ├── routes/          # Void の route。ログイン（/login・/callback）・/logout・/account/delete・/widget-token
 ├── middleware/      # 全応答の header（CSP・iframe に埋めさせない・検索に載せない）と、ログインが要る道の検査
-├── lib/             # WorkOS の client とセッションの cookie（__Host-）・POST の Origin の検査・API キーと MCP の token の確認（答えは verdict.ts が5分覚える）・利用者の organization を引く、無ければ作る処理。usage/ は残高と使用量で、domain（1回の値段・無料枠・月の区切り・引く順番。金額は100万分の1円の整数）・repository（D1。無料枠を配る・引く・使用量に足すを1つの batch でする）・usecase（RPC の口が呼ぶ）・calls-contract（回数で数える fudoki-api のための読み替え。切り替えが済んだら消す）に分ける
+├── lib/             # WorkOS の client とセッションの cookie（__Host-）・POST の Origin の検査・API キーと MCP の token の確認（答えは verdict.ts が5分覚える）・利用者の organization を引く、無ければ作る処理。usage/ は残高と使用量で、domain（1回の値段・無料枠・月の区切り・引く順番。金額は100万分の1円の整数）・repository（D1。無料枠を配る・引く・使用量に足すを1つの batch でする）・usecase（RPC の口が呼ぶ）に分ける
 ├── db/              # D1 の表（schema.ts。credits が残高で判定に使い、usage_daily は見せるための記録）と migration（`bunx void db generate` で作る）
-├── worker.exports.ts # fudoki-api が service binding の RPC で呼ぶ口。Usage（`countCall` が API キーか MCP の token を確かめて残高から1回の値段を引き、`refundCall` が引いた残高へ戻す。`verifyAccessToken` は token を確かめるだけ。メソッド名と結果の `code` は AIP の形にそろえる）と ApiKeys（キーの確認だけ。Usage への切り替えが済んだら消す）。外の URL を持たないので共有の secret は要らない
+├── worker.exports.ts # fudoki-api が service binding の RPC で呼ぶ口。Usage（`countCall` が API キーか MCP の token を確かめて残高から1回の値段を引き、`refundCall` が引いた残高へ戻す。`verifyAccessToken` は token を確かめるだけ。メソッド名と結果の `code` は AIP の形にそろえる）。外の URL を持たないので共有の secret は要らない
 ├── env.ts           # WorkOS の値の schema（値は fnox と Void の secret）。`WORKOS_AUTHKIT_ISSUER`（token の発行元）か `MCP_RESOURCE`（token の宛先）が無い間は、MCP の token だけを UNAVAILABLE で断る
 ├── void.config.ts   # Worker 名（platform）と公開先（本番は platform.fudoki.dev の Custom Domain、preview は workers.dev）、D1（本番は platform-prod、preview は platform-preview）
 └── vite.config.ts

@@ -2,7 +2,6 @@ import { Database } from 'bun:sqlite';
 import { beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import type { ApiKeyVerdict } from '../lib/api-keys';
-import { priceClassOf, withCalls, withTaken } from '../lib/usage/calls-contract';
 import { PRICES, dayOf, freeCreditOf, monthOf } from '../lib/usage/domain';
 import { takeCall } from '../lib/usage/repository';
 import { countCall, readUsage, refundCall } from '../lib/usage/usecase';
@@ -235,37 +234,6 @@ describe('refundCall', () => {
     const logged = await errorsOf(() => refundCall(brokenDb, { ...call, taken: [] }));
     expect(logged).toContain('TypeError');
     expect(logged).not.toContain('org_1');
-  });
-});
-
-describe('a caller that still counts calls', () => {
-  const count = async () => withCalls(await countCall(db, ok('org_1'), { surface: 'rest', priceClass: priceClassOf({}) }, NOON));
-
-  it('is charged the standard price and still gets the number of calls', async () => {
-    freeLeft('org_1', 0.2);
-    expect(await count()).toMatchObject({ code: 'OK', quota: { limit: 1000, used: 999, resetTime: RESET } });
-    expect(await count()).toMatchObject({ code: 'OK', quota: { limit: 1000, used: 1000 } });
-    expect(await count()).toMatchObject({ code: 'RESOURCE_EXHAUSTED', organizationId: 'org_1', quota: { limit: 1000, used: 1000, resetTime: RESET } });
-  });
-
-  it('gets at least one call used when added credit goes beyond the free tier', async () => {
-    credit('org_1', 'grant:1', 500, null, 500);
-    expect(await count()).toMatchObject({ code: 'OK', quota: { limit: 1000, used: 1 } });
-  });
-
-  it('returns 0.1 yen to the free tier of that day when the refund does not say where it came from', async () => {
-    await count();
-    await countCall(db, ok('org_1'), REST, JANUARY);
-    await refundCall(db, withTaken({ organizationId: 'org_1', day: TODAY, surface: 'rest' }));
-    expect(left('org_1')).toEqual({ [DECEMBER]: 100, 'free:2027-01': 99.9 });
-    expect(recorded('org_1', TODAY)).toEqual({ amountMicros: 0, calls: 0 });
-  });
-
-  it('returns the given amounts when the refund says where they came from', async () => {
-    freeLeft('org_1', 0);
-    credit('org_1', 'grant:1', 1);
-    await refundCall(db, withTaken({ organizationId: 'org_1', day: TODAY, surface: 'rest', taken: [{ source: 'grant:1', amountMicros: 5 * YEN }] }));
-    expect(left('org_1')).toEqual({ [DECEMBER]: 0, 'grant:1': 6 });
   });
 });
 
