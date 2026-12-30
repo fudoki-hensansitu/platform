@@ -4,6 +4,7 @@ import './index.css';
 import './api-keys.css';
 import { ApiKeys, WorkOsWidgets, type WorkOsWidgetsProps } from '@workos-inc/widgets';
 import { WorkOsLocaleProvider } from '@workos-inc/widgets-i18n';
+import { Link } from '@void/react';
 import { useCallback, useRef, useState } from 'react';
 import { ApiKeysWording } from '@/components/api-keys-wording';
 import { AppShell } from '@/components/app-shell';
@@ -74,6 +75,12 @@ export default function ApiKeysPage({ viewer }: Props) {
   return (
     <AppShell active="keys" viewer={viewer}>
       <Title size="h1">API キー</Title>
+      <p className="mt-1 text-sm text-muted-foreground">
+        ChatGPT や Claude には、キーなしで
+        <Link href="/" className="text-primary underline hover:no-underline">
+          つなげます
+        </Link>
+      </p>
       <div className="mt-4">
         <KeysWidget />
       </div>

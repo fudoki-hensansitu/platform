@@ -5,7 +5,7 @@ export const WORDING: Record<string, string> = {
   vq5724: '作成',
   H5k7GB: 'キー',
   RIBfYe: '操作',
-  ss7FVU: 'キーはまだありません',
+  ss7FVU: 'API キーはありません',
   GIVnks: '',
   cKitHb: '見つかりません',
   KZIJPP: '失効させる',
