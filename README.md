@@ -7,10 +7,10 @@ fudoki-hensansitu のサービス（風土記など）に共通するアカウ�
 ```bash
 mise install
 mise exec -- bun install
-fnox exec --if-missing error -- mise exec -- bun run dev
+fnox exec -P platform --if-missing error -- mise exec -- bun run dev
 ```
 
-`env.ts` の値（preview の WorkOS）は `fnox.toml` に暗号化してあり、`fnox exec` で起動すると env に入ります。WorkOS の Dashboard には、Redirect URI（`<origin>/callback`）・Initiate login URI（`<origin>/login`。メールの確認やパスワードの再設定の後に戻る先）・sign-out の戻り先（`<origin>/`）と、widget の CORS に頁の origin を登録します。
+`env.ts` の値（preview の WorkOS）は home repo（`fudoki-hensansitu/home`）の `fnox.toml` に暗号化してあり、`fnox exec -P platform` で起動すると env に入ります。home を `~/src/github.com/fudoki-hensansitu/home` に clone し、main にしておきます。WorkOS の Dashboard には、Redirect URI（`<origin>/callback`）・Initiate login URI（`<origin>/login`。メールの確認やパスワードの再設定の後に戻る先）・sign-out の戻り先（`<origin>/`）と、widget の CORS に頁の origin を登録します。
 
 ## WorkOS の準備
 
