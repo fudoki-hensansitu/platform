@@ -10,11 +10,10 @@ import type { Viewer } from '@/lib/viewer';
 
 type Section = 'home' | 'keys' | 'usage' | 'account';
 
-const NAV: { id: Section; label: string; icon: Icon; href: string }[] = [
+const NAV: { id: Exclude<Section, 'account'>; label: string; icon: Icon; href: string }[] = [
   { id: 'home', label: 'ホーム', icon: HouseIcon, href: '/' },
   { id: 'keys', label: 'API キー', icon: KeyIcon, href: '/api-keys' },
   { id: 'usage', label: '使用量', icon: ChartBarIcon, href: '/usage' },
-  { id: 'account', label: 'アカウント', icon: UserCircleIcon, href: '/account' },
 ];
 
 const logOut = () =>
@@ -23,10 +22,10 @@ const logOut = () =>
     .then(({ url }) => window.location.assign(url))
     .catch(() => window.location.assign('/'));
 
-function NavUser({ viewer }: { viewer: Viewer }) {
+function NavUser({ viewer, active }: { viewer: Viewer; active: boolean }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="data-popup-open:bg-sidebar-accent" />}>
+      <DropdownMenuTrigger render={<SidebarMenuButton size="lg" isActive={active} className="data-popup-open:bg-sidebar-accent" />}>
         <Initial name={viewer.name} />
         <span className="grid min-w-0 flex-1 leading-[1.3]">
           <span className="truncate font-medium">{viewer.name}</span>
@@ -38,6 +37,10 @@ function NavUser({ viewer }: { viewer: Viewer }) {
           <DropdownMenuLabel className="truncate">{viewer.email}</DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        <DropdownMenuItem render={<Link href="/account" aria-current={active ? 'page' : undefined} />}>
+          <UserCircleIcon />
+          アカウント
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={logOut}>
           <SignOutIcon />
           ログアウト
@@ -50,13 +53,13 @@ function NavUser({ viewer }: { viewer: Viewer }) {
 function AppSidebar({ active, viewer }: { active: Section; viewer: Viewer | null }) {
   return (
     <Sidebar>
-      <SidebarHeader className="pt-4">
+      <SidebarHeader className="px-4 pt-4">
         <Link href="/" className="flex h-12 items-center rounded-lg px-2">
           <Logo className="h-6 w-auto text-primary" />
         </Link>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
+        <SidebarGroup className="px-4">
           <SidebarMenu>
             {NAV.map(({ id, label, icon: NavIcon, href }) => (
               <SidebarMenuItem key={id}>
@@ -66,19 +69,19 @@ function AppSidebar({ active, viewer }: { active: Section; viewer: Viewer | null
                 </SidebarMenuButton>
               </SidebarMenuItem>
             ))}
-            <SidebarMenuItem>
-              <SidebarMenuButton render={<a href={DOCS} target="_blank" rel="noopener" />}>
-                <BookOpenIcon />
-                <span>ドキュメント</span>
-                <ArrowSquareOutIcon className="ms-auto text-muted-foreground" aria-hidden="true" />
-              </SidebarMenuButton>
-            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="px-4">
         <SidebarMenu>
-          <SidebarMenuItem>{viewer && <NavUser viewer={viewer} />}</SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton render={<a href={DOCS} target="_blank" rel="noopener" />}>
+              <BookOpenIcon />
+              <span>ドキュメント</span>
+              <ArrowSquareOutIcon className="ms-auto text-muted-foreground" aria-hidden="true" />
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>{viewer && <NavUser viewer={viewer} active={active === 'account'} />}</SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
@@ -96,7 +99,7 @@ export function AppShell({ active, viewer, children }: { active: Section; viewer
             <Logo className="h-6 w-auto text-primary" />
           </Link>
         </header>
-        <div className="w-full max-w-[960px] px-4 pt-6 pb-16 md:px-12 md:pt-10">{children}</div>
+        <div className="mx-auto w-full max-w-[816px] px-4 pt-6 pb-16 md:px-12 md:pt-10">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );

@@ -30,7 +30,7 @@ export function Home({ viewer }: { viewer: Viewer | null }) {
   return (
     <AppShell active="home" viewer={viewer}>
       <Title size="h1">ホーム</Title>
-      <section className="mt-8 grid max-w-180 gap-3">
+      <section className="mt-8 grid gap-3">
         <Title size="h3" as="h2">
           つなぐ
         </Title>
@@ -39,7 +39,7 @@ export function Home({ viewer }: { viewer: Viewer | null }) {
           <ConnectSteps agent={agent} />
         </div>
       </section>
-      <section className="mt-8 grid max-w-180 gap-3">
+      <section className="mt-8 grid gap-3">
         <Title size="h3" as="h2">
           聞いてみる
         </Title>
